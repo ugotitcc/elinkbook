@@ -4,7 +4,7 @@
 
 Google Play 上架（`.aab`）見 `docs/research/google_play_release_sop.md`。兩份 SOP 互相獨立。
 
-最後修訂：2026-11-17（補換新機器的前置作業 1.6）
+最後修訂：2026-11-20（補 3.4 GitHub README 規則）
 
 ---
 
@@ -359,6 +359,27 @@ gh release create "v1.0.1+2" --repo ugotitcc/elinkbook --title "elinkBook 1.0.1"
 
 1. 用另一個瀏覽器（未登入 GitHub）打開 Release 頁。
 2. 下載 arm64 APK，重新算 SHA-256，與 `SHA256SUMS.txt` 比對。
+
+### 3.4 GitHub README（通常不用改）
+
+`ugotitcc/elinkbook` 的 README 刻意**不寫版本號、也不寫 APK 檔案大小**（2026-11-20 決定）。下載連結指向 `releases/latest`，會自動跟到新版。所以每次發版通常不用改 README。
+
+只有下面這些情況才要改：
+
+- [ ] APK 內的開源元件有增減：改「使用的開源元件」表。
+- [ ] 可下載字型有增減：改「可下載字型」表，款數要與 `fonts-cdn/fonts.json` 一致。
+- [ ] 下載檔案的種類或命名規則改了：改「該下載哪個檔案」表。
+
+**注意：**不要把版本號或檔案大小加回去。加了之後每版都要更新，忘了改就會和實際不符。
+
+改法（README 只在 GitHub 上，本機沒有副本）：
+
+```bash
+SHA=$(gh api repos/ugotitcc/elinkbook/contents/README.md -q .sha)
+gh api repos/ugotitcc/elinkbook/contents/README.md -q .content | base64 -d > README.md
+# 編輯 README.md 後上傳
+gh api -X PUT repos/ugotitcc/elinkbook/contents/README.md -f message="docs: <說明>" -f content="$(base64 -w0 README.md)" -f sha=$SHA
+```
 
 ---
 
