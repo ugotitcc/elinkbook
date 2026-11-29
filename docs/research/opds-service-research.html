@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>elinkBook OPDS 1.2 服務建置調研報告（互動版）</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --surface-2: #f0ece3;
+    --border: #dfd9cc;
+    --text: #1f2421;
+    --text-muted: #5c635e;
+    --accent: #24577a;
+    --accent-soft: #e6f0f7;
+    --ok: #1f7a4c;
+    --ok-bg: #e7f6ee;
+    --warn: #9a5b00;
+    --warn-bg: #fff4df;
+    --bad: #b42318;
+    --bad-bg: #fdeceb;
+    --code-bg: #f2f4f7;
+    --shadow: 0 2px 10px rgba(20, 25, 22, 0.06);
+    --radius: 12px;
+  }
+  [data-theme="dark"] {
+    --bg: #131618;
+    --surface: #1b2023;
+    --surface-2: #242a2e;
+    --border: #323a40;
+    --text: #ebeff2;
+    --text-muted: #9aa5ae;
+    --accent: #68b5e8;
+    --accent-soft: #1c3140;
+    --ok: #4cc98a;
+    --ok-bg: #143225;
+    --warn: #f0b44c;
+    --warn-bg: #362811;
+    --bad: #f97066;
+    --bad-bg: #3a1918;
+    --code-bg: #111416;
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  }
+  [data-theme="eink"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f4f4f4;
+    --border: #111111;
+    --text: #000000;
+    --text-muted: #333333;
+    --accent: #000000;
+    --accent-soft: #e9e9e9;
+    --ok: #000000;
+    --ok-bg: #efefef;
+    --warn: #000000;
+    --warn-bg: #e4e4e4;
+    --bad: #000000;
+    --bad-bg: #dcdcdc;
+    --code-bg: #f2f2f2;
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    font-size: 15px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.12em 0.38em;
+    border-radius: 5px;
+    font-size: 0.88em;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 10px 0;
+  }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .header-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 14px 20px 0;
+  }
+  .header-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.28rem;
+    letter-spacing: 0.01em;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .theme-switch {
+    display: flex;
+    gap: 6px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .theme-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .theme-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Tabs */
+  nav.tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 10px 16px;
+    font-size: 0.93rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* Main layout */
+  main {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 22px 20px 60px;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 1.12rem;
+  }
+  .card h3 {
+    margin: 14px 0 8px;
+    font-size: 1rem;
+  }
+  .muted { color: var(--text-muted); font-size: 0.88rem; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .kpi .num {
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.2;
+  }
+  .kpi .label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+  .badge.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
+  .badge.info { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+  /* Memory Bar Chart */
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 140px 1fr 110px;
+    align-items: center;
+    gap: 12px;
+  }
+  .bar-name { font-weight: 600; font-size: 0.9rem; }
+  .bar-track {
+    position: relative;
+    height: 24px;
+    background: var(--surface-2);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.35s ease;
+  }
+  .bar-fill.ok { background: var(--ok); }
+  .bar-fill.warn { background: var(--warn); }
+  .bar-fill.bad { background: var(--bad); }
+  .bar-threshold {
+    position: absolute;
+    left: 25.6%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--bad);
+    opacity: 0.85;
+  }
+  .bar-val { font-size: 0.83rem; color: var(--text-muted); text-align: right; }
+
+  /* Filter Chips */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    cursor: pointer;
+    font-weight: 600;
+    user-select: none;
+  }
+  .chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .chip.reset {
+    background: transparent;
+    color: var(--text-muted);
+    border-style: dashed;
+  }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  th, td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-2);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  tr.server-row { cursor: pointer; }
+  tr.server-row:hover { background: var(--surface-2); }
+  tr.dimmed { opacity: 0.42; }
+
+  /* Server Detail Cards */
+  .server-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 14px;
+  }
+  .server-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .server-card.highlight {
+    border: 2px solid var(--accent);
+  }
+  .server-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .server-title { font-size: 1.05rem; font-weight: 800; margin: 0; }
+  .server-sub { font-size: 0.8rem; color: var(--text-muted); }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .details-toggle {
+    align-self: flex-start;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .server-extra {
+    display: none;
+    border-top: 1px dashed var(--border);
+    padding-top: 10px;
+    font-size: 0.86rem;
+  }
+  .server-extra.open { display: block; }
+  .server-extra ul { margin: 6px 0; padding-left: 18px; }
+  .server-extra li { margin-bottom: 4px; }
+
+  /* Compare Box */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .compare-col {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 0.86rem;
+  }
+  .compare-col h4 { margin: 0 0 8px; font-size: 0.98rem; }
+  .compare-item { margin-bottom: 6px; }
+  .compare-item strong { display: block; font-size: 0.78rem; color: var(--text-muted); }
+
+  /* Simulators */
+  .sim-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .sim-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .sim-box h3 { margin: 0 0 6px; font-size: 1rem; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .sim-output {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 0.83rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .input-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .input-group input {
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 0.84rem;
+  }
+
+  /* Timeline visual */
+  .timeline {
+    display: flex;
+    height: 34px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin: 10px 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .tl-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+  .tl-limit { background: var(--warn-bg); color: var(--warn); border-right: 2px dashed var(--bad); }
+  .tl-stream { background: var(--ok-bg); color: var(--ok); flex: 1; }
+
+  /* Checklist */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 12px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--ok);
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .check-group { margin-bottom: 16px; }
+  .check-group h3 {
+    margin: 0 0 8px;
+    font-size: 0.96rem;
+    color: var(--accent);
+  }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 7px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .check-item.checked {
+    background: var(--ok-bg);
+    border-color: var(--ok);
+  }
+  .check-item input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--ok);
+  }
+  .check-title { font-weight: 700; font-size: 0.9rem; }
+  .check-desc { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
+
+  @media (max-width: 680px) {
+    .bar-row { grid-template-columns: 105px 1fr 78px; gap: 8px; }
+    .server-grid, .sim-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="brand">
+        <h1>elinkBook OPDS 1.2 服務建置調研報告</h1>
+        <p>整合客戶端契約調研（工單 01）與開源純資料夾 OPDS 方案比較（工單 02）｜2026-11-28</p>
+      </div>
+      <div class="theme-switch" role="group" aria-label="外觀主題切換">
+        <button class="theme-btn active" data-set-theme="light">淺色</button>
+        <button class="theme-btn" data-set-theme="dark">深色</button>
+        <button class="theme-btn" data-set-theme="eink">E-Ink</button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview">1. 總覽與核心結論</button>
+      <button class="tab-btn" data-tab="survey">2. 開源方案互動比較 (8)</button>
+      <button class="tab-btn" data-tab="contract">3. 客戶端契約與地雷模擬</button>
+      <button class="tab-btn" data-tab="checklist">4. 服務端檢查清單 (15)</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: OVERVIEW -->
+  <section id="tab-overview" class="tab-panel active">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="num">8 套</div>
+        <div class="label">開源／社群 OPDS 1.2 伺服器完整查核</div>
+      </div>
+      <div class="kpi">
+        <div class="num">2 套首選</div>
+        <div class="label">Rust 輕量方案（<code>ropds</code> / <code>opdshelf</code>）&lt; 50 MB</div>
+      </div>
+      <div class="kpi">
+        <div class="num">15 項</div>
+        <div class="label">elinkBook OPDS 1.2 服務端硬性相容檢查</div>
+      </div>
+      <div class="kpi">
+        <div class="num">0 行改動</div>
+        <div class="label">嚴格配合 elinkBook 現有 OPDS 1.2 客戶端</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>核心結論一覽</h2>
+      <p>目標情境：<strong>個人／小家庭自架、Docker 優先、記憶體偏好 &lt; 256 MB、原地直讀純資料夾階層（主力 PDF 含首頁縮圖，兼顧 EPUB）、OPDS 1.2 Atom XML + HTTP Basic Auth</strong>。</p>
+      <ul>
+        <li><strong>主流書庫全數未同時達標</strong>：Komga（JVM 512 MB+ 且攤平多層子資料夾）、Kavita（不支援資料夾且用 URL API Key 非 Basic Auth）、Ubooquity（閉源＋Java 重型）、Calibre-Web（硬綁 <code>metadata.db</code>）。主流中僅 <strong>Stump</strong>（Rust + PDFium）最接近，但仍在 <code>v0.x</code> 且偏向 Series 模型。</li>
+        <li><strong>最貼合需求的兩套 Rust 輕量純資料夾工具</strong>：
+          <ul>
+            <li><code>dshein-alt/ropds</code>：官方多架構 Docker、&lt; 50 MB RAM、OPDS 1.2 + Basic Auth、支援按資料夾瀏覽＋<code>pdftoppm</code> 產 PDF 封面，<strong>支援書庫唯讀掛載（<code>:ro</code>）</strong>，索引存獨立 SQLite（新檔需背景掃描）。</li>
+            <li><code>DanielPereod/opdshelf</code>：零資料庫、<strong>資料夾異動即時反映</strong>、官方 Docker 內建 Poppler 產 PDF 封面、&lt; 50 MB RAM；但專案較新（100+ stars）且會在書庫內寫入 <code>.opdshelf/</code> 快取。</li>
+          </ul>
+        </li>
+        <li><strong>elinkBook 客戶端四大必防地雷</strong>：① HTTP <code>Content-Type</code> 必含 <code>charset=utf-8</code>（否則中文變 Latin-1 亂碼）；② XML 不可用 <code>&lt;atom:...&gt;</code> 前綴；③ 需 Basic Auth 的請求不可跨源 301/302 重導向（<code>dart:io</code> 會剝除 <code>Authorization</code>）；④ 下載大 PDF 僅 TTFB 受 10 秒限制，串流本身無逾時，但下載 URL 與 <code>&lt;id&gt;</code> 必須長期穩定。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>記憶體佔用比較（對照 256 MB 偏好紅線）</h2>
+      <p class="muted">橫軸比例尺為 0 ～ 1000 MB；紅色虛線為 <strong>256 MB</strong> 偏好上限。</p>
+      <div class="bar-chart" id="memory-chart"></div>
+    </div>
+
+    <div class="card">
+      <h2>三條可行路線快速對照（供工單 03 拍板參考）</h2>
+      <div class="compare-grid">
+        <div class="compare-col">
+          <h4>路線 A：現成輕量 Docker（ropds / opdshelf）</h4>
+          <div class="compare-item"><strong>優點</strong>免寫程式、&lt; 50 MB 記憶體、官方 Docker 即起即用、支援 PDF 首頁縮圖與資料夾瀏覽。</div>
+          <div class="compare-item"><strong>取捨</strong>需實機驗證是否 100% 通過 elinkBook 的 <code>charset=utf-8</code>、無前綴 XML、中文檔名編碼與 <code>&lt;id&gt;</code> 穩定性。</div>
+        </div>
+        <div class="compare-col">
+          <h4>路線 B：主流完整書庫（Stump / Komga）</h4>
+          <div class="compare-item"><strong>優點</strong>Web UI 完整、支援 PDFium（Stump）或極高成熟度（Komga），適合同時管理大量漫畫與 EPUB。</div>
+          <div class="compare-item"><strong>取捨</strong>Komga 吃記憶體且攤平資料夾；Stump 仍處 <code>v0.x</code> 且多層任意資料夾樹非其核心模型。</div>
+        </div>
+        <div class="compare-col">
+          <h4>路線 C：自寫極簡純資料夾 OPDS 1.2 服務</h4>
+          <div class="compare-item"><strong>優點</strong>完全符合 15 項 elinkBook 契約（零地雷）、嚴格 <code>:ro</code> 唯讀掛載、零 DB 或極簡快取、精準多層資料夾樹。</div>
+          <div class="compare-item"><strong>取捨</strong>需投入開發與長期維護成本（PDF 縮圖轉檔、分頁、Docker 打包與測試）。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: OPEN SOURCE SURVEY -->
+  <section id="tab-survey" class="tab-panel">
+    <div class="card">
+      <h2>互動條件篩選器</h2>
+      <p class="muted">點選以下硬性條件可多選疊加，即時篩選出符合的候選伺服器：</p>
+      <div class="filter-bar" id="filter-bar">
+        <button class="chip" data-filter="mem">記憶體 &lt; 256 MB</button>
+        <button class="chip" data-filter="folder">原地多層資料夾樹</button>
+        <button class="chip" data-filter="auth">原生 HTTP Basic Auth</button>
+        <button class="chip" data-filter="pdfThumb">自動 PDF 首頁縮圖</button>
+        <button class="chip" data-filter="docker">官方 Docker 映像</button>
+        <button class="chip" data-filter="ro">支援書庫唯讀 (:ro)</button>
+        <button class="chip" data-filter="oss">開源授權</button>
+        <button class="chip reset" id="reset-filters">清除篩選</button>
+      </div>
+      <div class="muted" id="filter-status">目前顯示：8 / 8 套候選方案</div>
+    </div>
+
+    <div class="card">
+      <h2>並排比較（點卡片右上「加入比較」可自訂）</h2>
+      <div class="compare-grid" id="compare-area"></div>
+    </div>
+
+    <div class="server-grid" id="server-grid"></div>
+  </section>
+
+  <!-- TAB 3: CLIENT CONTRACT & SIMULATORS -->
+  <section id="tab-contract" class="tab-panel">
+    <div class="sim-grid">
+      <!-- Simulator 1: Charset -->
+      <div class="sim-box">
+        <h3>地雷模擬 A：<code>Content-Type</code> 遺漏 <code>charset=utf-8</code></h3>
+        <p class="muted"><code>http 1.6.0</code> 僅對 JSON 預設 UTF-8；<code>application/atom+xml</code> 沒寫 <code>charset=utf-8</code> 時一律退回 <code>latin1</code> 解碼。</p>
+        <div class="btn-row">
+          <button class="btn primary" id="sim-utf8-ok">正確：含 charset=utf-8</button>
+          <button class="btn" id="sim-utf8-bad">踩雷：省略 charset</button>
+        </div>
+        <div class="sim-output" id="sim-utf8-out"></div>
+      </div>
+
+      <!-- Simulator 2: Timeout -->
+      <div class="sim-box">
+        <h3>地雷模擬 B：10 秒逾時實際作用範圍</h3>
+        <p class="muted">點擊三種操作，檢視 <code>.timeout(10s)</code> 涵蓋的階段（大 PDF 串流下載不會被 10s 切斷！）。</p>
+        <div class="btn-row">
+          <button class="btn primary" data-tl="download">下載大 PDF (downloadBook)</button>
+          <button class="btn" data-tl="feed">抓取目錄 (fetchFeed)</button>
+          <button class="btn" data-tl="thumb">抓取縮圖 (Thumbnail)</button>
+        </div>
+        <div class="timeline" id="tl-bar"></div>
+        <div class="sim-output" id="tl-desc"></div>
+      </div>
+
+      <!-- Simulator 3: Format Detector -->
+      <div class="sim-box">
+        <h3>地雷模擬 C：elinkBook 格式判定測試器</h3>
+        <p class="muted">模擬 <code>OpdsFeedParser._detectFormat()</code>：先剝除 query/fragment 比對副檔名，失敗再做<strong>嚴格全小寫無參數</strong> MIME 比對。</p>
+        <div class="btn-row">
+          <button class="btn" data-fmt-preset="1">帶 token PDF</button>
+          <button class="btn" data-fmt-preset="2">無副檔名 + 帶參數 MIME</button>
+          <button class="btn" data-fmt-preset="3">檔名未編碼 #</button>
+          <button class="btn" data-fmt-preset="4">無副檔名 + 標準 MIME</button>
+        </div>
+        <div class="input-group">
+          <label for="fmt-href">Acquisition href</label>
+          <input id="fmt-href" value="https://nas.local/opds/download/1.pdf?token=abc">
+          <label for="fmt-mime">&lt;link type="..."&gt;（可留空）</label>
+          <input id="fmt-mime" value="application/pdf">
+        </div>
+        <div class="sim-output" id="fmt-out"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>XML 結構與欄位解析契約</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>層級 / 元素</th><th>必要程度</th><th>elinkBook 實際解析與邊界行為</th><th>原始碼佐證</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>XML 命名空間前綴</td>
+              <td><span class="badge bad">嚴禁前綴</span></td>
+              <td><code>findElements('entry')</code> 未傳 namespace，必須用預設 <code>xmlns="http://www.w3.org/2005/Atom"</code>；使用 <code>&lt;atom:entry&gt;</code> 解析結果為空。</td>
+              <td><code>opds_feed_parser.dart:33, 38, 57</code></td>
+            </tr>
+            <tr>
+              <td><code>&lt;entry&gt;&lt;id&gt;</code></td>
+              <td><span class="badge bad">強烈必要</span></td>
+              <td>作為去重鍵 <code>remoteBookId</code>；若重建索引會變動，Layer 1 前置去重失效；同頁重複 <code>&lt;id&gt;</code> 會導致第二本被下載佇列靜默略過。</td>
+              <td><code>opds_feed_parser.dart:124</code><br><code>download_queue_controller.dart:161</code></td>
+            </tr>
+            <tr>
+              <td><code>&lt;entry&gt;&lt;updated&gt;</code></td>
+              <td><span class="badge warn">須穩定</span></td>
+              <td>直接作為縮圖快取版本鍵（<code>$url\n$version</code>）。若每次請求回傳 <code>now()</code>，縮圖快取命中率為 0% 且磁碟快取檔無限增生。</td>
+              <td><code>remote_thumbnail_cache.dart:104</code></td>
+            </tr>
+            <tr>
+              <td><code>rel="http://opds-spec.org/acquisition*"</code></td>
+              <td><span class="badge bad">嚴格 http://</span></td>
+              <td>必須以 <code>http://</code> 開頭（不可 <code>https://</code>）。多格式應收斂在同一個 <code>&lt;entry&gt;</code> 的多個 link。</td>
+              <td><code>opds_feed_parser.dart:61</code></td>
+            </tr>
+            <tr>
+              <td><code>rel="http://opds-spec.org/image*"</code></td>
+              <td><span class="badge info">順序敏感</span></td>
+              <td>取第一個命中 <code>image</code> 或 <code>image/thumbnail</code> 者；建議把 <code>image/thumbnail</code> 排前面，避免網格載入原圖。</td>
+              <td><code>opds_feed_parser.dart:126-130</code></td>
+            </tr>
+            <tr>
+              <td>HTTP 301/302 重導向</td>
+              <td><span class="badge warn">跨源剝 Auth</span></td>
+              <td>同源重導向保留 <code>Authorization</code>；跨源（含 <code>http→https</code>、不同 port）會由 <code>dart:io</code> 自動剝除 <code>Authorization</code> 導致 401。</td>
+              <td><code>http_impl.dart:3067-3117</code></td>
+            </tr>
+            <tr>
+              <td><code>remoteDownloadUrl</code> 重新下載</td>
+              <td><span class="badge bad">長期有效</span></td>
+              <td>移除本機檔成為「僅雲端紀錄」後，重下會直接 GET 儲存的 <code>href</code>，不重抓 Feed；不可使用會過期的短效 token URL。</td>
+              <td><code>remote_book_redownload.dart:52, 67</code></td>
+            </tr>
+            <tr>
+              <td>相對路徑解析基準</td>
+              <td><span class="badge warn">重導向陷阱</span></td>
+              <td><code>feedUri.resolve()</code> 以<strong>原始請求 URL</strong>（非重導向後 URL）為基準，建議一律輸出 <code>/</code> 開頭的站點絕對路徑。</td>
+              <td><code>opds_http_client.dart:51, 61</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: INTERACTIVE CHECKLIST -->
+  <section id="tab-checklist" class="tab-panel">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <h2 style="margin:0;">elinkBook OPDS 1.2 服務端相容性檢查清單</h2>
+        <div class="btn-row" style="margin:0;">
+          <button class="btn" id="chk-all">全部勾選</button>
+          <button class="btn" id="chk-reset">重置勾選</button>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:0;">勾選進度會自動保存在本機瀏覽器（<code>localStorage</code>），可用於驗收候選開源伺服器或自寫服務。</p>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="chk-fill"></div></div>
+        <strong id="chk-text">0 / 15 (0%)</strong>
+      </div>
+      <div id="checklist-container"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+// === DATA ===
+const SERVERS = [
+  {
+    id: 'ropds',
+    name: 'ropds',
+    repo: 'dshein-alt/ropds',
+    url: 'https://github.com/dshein-alt/ropds',
+    stack: 'Rust 單一執行檔 + SQLite',
+    license: '開源',
+    oss: true,
+    memMb: 45,
+    memLabel: '< 50 MB',
+    memLevel: 'ok',
+    opdsAuth: 'OPDS 1.2 & 2.0；原生 HTTP Basic Auth',
+    auth: true,
+    folderDesc: '原地掃描，OPDS 支援按資料夾、作者、系列、書名首字瀏覽',
+    folder: true,
+    pdfThumbDesc: 'PDF（選配 pdftoppm 產封面）+ EPUB / FB2 / MOBI / DjVu',
+    pdfThumb: true,
+    dockerDesc: '官方多架構 ghcr.io/dshein-alt/ropds (amd64/arm64)',
+    docker: true,
+    ro: true,
+    roDesc: '索引與設定獨立，書庫可嚴格唯讀 (:ro) 掛載',
+    activity: '🟢 活躍維護',
+    score: '⭐⭐⭐⭐⭐ 最均衡首選',
+    highlight: true,
+    pros: [
+      'Rust 原生編譯，記憶體遠低於 256 MB，極適合 NAS / 低配 VPS',
+      '官方多架構 Docker 映像，支援唯讀 (:ro) 掛載書庫目錄',
+      '同時支援 OPDS 1.2 與 2.0、原生 HTTP Basic Auth 與 pdftoppm PDF 封面'
+    ],
+    cons: [
+      '依賴 SQLite 背景排程掃描，新增檔案非即時出現（需等排程或手動觸發）',
+      '需實機驗證其 XML 是否含 charset=utf-8、無命名空間前綴與中文檔名編碼'
+    ]
+  },
+  {
+    id: 'opdshelf',
+    name: 'opdshelf',
+    repo: 'DanielPereod/opdshelf',
+    url: 'https://github.com/DanielPereod/opdshelf',
+    stack: 'Rust 單一執行檔（零 DB）',
+    license: '開源',
+    oss: true,
+    memMb: 40,
+    memLabel: '< 50 MB',
+    memLevel: 'ok',
+    opdsAuth: 'OPDS 1.2 Atom XML；可選 HTTP Basic Auth',
+    auth: true,
+    folderDesc: '純資料夾即書庫，檔案新增／移動／刪除即時反映',
+    folder: true,
+    pdfThumbDesc: 'PDF（官方映像內建 Poppler pdfinfo/pdftoppm）+ EPUB / CBZ / DJVU',
+    pdfThumb: true,
+    dockerDesc: '官方 Docker 映像（內建 Poppler）',
+    docker: true,
+    ro: false,
+    roDesc: '預設在書庫內寫入 .opdshelf/ 隱藏目錄存縮圖快取，對 :ro 不友善',
+    activity: '🟡 新興活躍 (100+ stars)',
+    score: '⭐⭐⭐⭐⭐ 零 DB 最純粹',
+    highlight: true,
+    pros: [
+      '真正「零資料庫、資料夾即書庫」，異動即時反映無須掃描排程',
+      '官方 Docker 已內建 Poppler，開箱即有 PDF 首頁縮圖',
+      '已與 KOReader / Moon+ / Readest 驗證過 OPDS 1.2 相容性'
+    ],
+    cons: [
+      '專案相對新興，長期穩定性與邊界案例覆蓋不如老牌工具',
+      '會在原書庫目錄建立 .opdshelf/ 快取資料夾，不適合嚴格唯讀掛載'
+    ]
+  },
+  {
+    id: 'stump',
+    name: 'Stump',
+    repo: 'stumpapp/stump',
+    url: 'https://github.com/stumpapp/stump',
+    stack: 'Rust (Axum + SQLite + React)',
+    license: 'MIT',
+    oss: true,
+    memMb: 120,
+    memLabel: '50–150 MB',
+    memLevel: 'ok',
+    opdsAuth: 'OPDS 1.2 (+PSE) & 2.0；OPDS 採 HTTP Basic Auth',
+    auth: true,
+    folderDesc: '原地掃描，但導覽核心偏 Libraries → Series → Media，多層樹仍在演進',
+    folder: false,
+    pdfThumbDesc: 'PDF（內建 PDFium 產縮圖，品質佳）+ EPUB / CBZ',
+    pdfThumb: true,
+    dockerDesc: '官方 aaronleopold/stump（已預載 PDFium）',
+    docker: true,
+    ro: true,
+    roDesc: '索引存外部 DB，可唯讀掛載媒體目錄',
+    activity: '🟢 活躍開發 (v0.x)',
+    score: '⭐⭐⭐⭐ 主流最接近',
+    highlight: false,
+    pros: [
+      'Rust 架構低記憶體（50–150 MB），且內建 PDFium 處理 PDF 縮圖品質極佳',
+      '完整支援 OPDS 1.2 + Basic Auth 與現代化 Web UI'
+    ],
+    cons: [
+      '仍處 v0.x 階段，資料庫遷移與 OPDS 細節仍可能變動',
+      '對任意深層巢狀資料夾樹的完整映射仍在社群議題討論中'
+    ]
+  },
+  {
+    id: 'dir2opds',
+    name: 'dir2opds',
+    repo: 'dubyte/dir2opds',
+    url: 'https://github.com/dubyte/dir2opds',
+    stack: 'Go 單一執行檔（零 DB）',
+    license: 'MIT',
+    oss: true,
+    memMb: 25,
+    memLabel: '< 30 MB',
+    memLevel: 'ok',
+    opdsAuth: 'OPDS 1.2；無內建 Basic Auth（需外掛反向代理）',
+    auth: false,
+    folderDesc: '純資料夾即書庫，但建議同層不要混放子資料夾與書籍',
+    folder: true,
+    pdfThumbDesc: '支援 PDF/EPUB，但 PDF 自動首頁縮圖弱（偏重 cover.jpg / EPUB 內嵌）',
+    pdfThumb: false,
+    dockerDesc: '僅 Containerfile 與社群映像',
+    docker: false,
+    ro: true,
+    roDesc: '無資料庫，可唯讀掛載',
+    activity: '🟡 維護較慢',
+    score: '⭐⭐⭐ 極簡參考基線',
+    highlight: false,
+    pros: [
+      'Go 單檔極度輕量（< 30 MB），零資料庫、結構極簡'
+    ],
+    cons: [
+      '無內建 HTTP Basic Auth，必須依賴 Nginx / Caddy 補認證',
+      '缺乏自動產出 PDF 首頁縮圖能力，且無官方 Docker Hub 映像'
+    ]
+  },
+  {
+    id: 'komga',
+    name: 'Komga',
+    repo: 'gotson/komga',
+    url: 'https://github.com/gotson/komga',
+    stack: 'Kotlin (JVM / Spring Boot)',
+    license: 'MIT',
+    oss: true,
+    memMb: 900,
+    memLabel: '512 MB–2 GB+',
+    memLevel: 'bad',
+    opdsAuth: 'OPDS 1.2 + PSE & 2.0；原生 HTTP Basic Auth',
+    auth: true,
+    folderDesc: '原地掃描，但每個含檔子目錄會被攤平為平行 Series，不保留多層資料夾樹',
+    folder: false,
+    pdfThumbDesc: 'PDF（自動產縮圖）+ EPUB / CBZ 完整支援',
+    pdfThumb: true,
+    dockerDesc: '官方 gotson/komga:latest',
+    docker: true,
+    ro: true,
+    roDesc: '索引存獨立資料庫，可唯讀掛載書庫',
+    activity: '🟢 高度活躍',
+    score: '⭐⭐⭐ 成熟但重型',
+    highlight: false,
+    pros: [
+      '極度成熟穩定，OPDS 1.2、Basic Auth 與 PDF 縮圖都很完善'
+    ],
+    cons: [
+      'JVM 常駐記憶體 512 MB 起跳，遠超 < 256 MB 偏好',
+      '不保留多層巢狀資料夾樹；下載路徑採內部 Book ID（無副檔名，需靠精確 MIME）'
+    ]
+  },
+  {
+    id: 'kavita',
+    name: 'Kavita',
+    repo: 'Kareadita/Kavita',
+    url: 'https://github.com/Kareadita/Kavita',
+    stack: 'C# (.NET)',
+    license: 'GPL-3.0',
+    oss: true,
+    memMb: 380,
+    memLabel: '256–512 MB',
+    memLevel: 'warn',
+    opdsAuth: 'OPDS 1.2，但非 Basic Auth（URL 內嵌 API Key）',
+    auth: false,
+    folderDesc: '明確拒絕資料夾瀏覽（官方列為 out-of-scope），靠檔名正則歸類',
+    folder: false,
+    pdfThumbDesc: 'PDF + EPUB 一等公民支援（含自動封面）',
+    pdfThumb: true,
+    dockerDesc: '官方 jvmilazz0/kavita:latest',
+    docker: true,
+    ro: true,
+    roDesc: '索引存獨立 DB，可唯讀掛載',
+    activity: '🟢 高度活躍',
+    score: '⭐ 不符資料夾與認證',
+    highlight: false,
+    pros: [
+      '對漫畫／小說／PDF 支援極佳，社群活躍'
+    ],
+    cons: [
+      '明確不支援實體資料夾階層，對隨意歸檔的技術／論文 PDF 不友善',
+      '認證走 URL 內嵌 API Key 而非標準 HTTP Basic Auth'
+    ]
+  },
+  {
+    id: 'ubooquity',
+    name: 'Ubooquity',
+    repo: 'vaemendis.net/ubooquity',
+    url: 'https://vaemendis.net/ubooquity/',
+    stack: 'Java (閉源免費軟體)',
+    license: '❌ 閉源',
+    oss: false,
+    memMb: 600,
+    memLabel: '300 MB–1 GB',
+    memLevel: 'bad',
+    opdsAuth: 'OPDS 1.2；支援帳號密碼認證',
+    auth: true,
+    folderDesc: '完整保留並直接瀏覽實體資料夾階層',
+    folder: true,
+    pdfThumbDesc: 'PDF（Apache PDFBox 產縮圖）+ EPUB',
+    pdfThumb: true,
+    dockerDesc: '社群 lscr.io/linuxserver/ubooquity',
+    docker: false,
+    ro: true,
+    roDesc: '可唯讀掛載書庫目錄',
+    activity: '🟡 低活躍',
+    score: '⭐⭐ 閉源且吃記憶體',
+    highlight: false,
+    pros: [
+      '歷史強項就是完整保留多層實體資料夾瀏覽'
+    ],
+    cons: [
+      '非開源軟體且維護緩慢',
+      'Java 架構掃描大 PDF 易 OOM，實務需配 512 MB–1 GB RAM'
+    ]
+  },
+  {
+    id: 'calibre-web',
+    name: 'Calibre-Web',
+    repo: 'janeczku/calibre-web',
+    url: 'https://github.com/janeczku/calibre-web',
+    stack: 'Python (Flask)',
+    license: 'GPL-3.0',
+    oss: true,
+    memMb: 180,
+    memLabel: '100–250 MB',
+    memLevel: 'ok',
+    opdsAuth: 'OPDS 1.2 (/opds)；原生 HTTP Basic Auth',
+    auth: true,
+    folderDesc: '硬性依賴 Calibre metadata.db 與固定目錄結構，無法直讀純資料夾',
+    folder: false,
+    pdfThumbDesc: 'PDF + EPUB（縮圖仰賴 Calibre 匯入時產生）',
+    pdfThumb: false,
+    dockerDesc: '社群 lscr.io/linuxserver/calibre-web',
+    docker: false,
+    ro: false,
+    roDesc: '不可與桌面版 Calibre 同時寫入同一個 metadata.db',
+    activity: '🟢 穩定維護',
+    score: '⭐ 無法無 Calibre 運作',
+    highlight: false,
+    pros: [
+      '若已有 Calibre metadata.db，與 elinkBook OPDS 1.2 相容度高且記憶體適中'
+    ],
+    cons: [
+      '完全無法直讀純資料夾，違背本專案 PDF 純資料夾直讀需求'
+    ]
+  }
+];
+
+const CHECKLIST = [
+  { group: 'A. HTTP 標頭與傳輸', items: [
+    { id: 'a1', title: 'UTF-8 宣告', desc: '所有 Feed 回應的 Content-Type 皆明確包含 charset=utf-8（否則 Dart http 退回 latin1 致中文亂碼）。' },
+    { id: 'a2', title: 'HTTP 2xx 狀態碼', desc: '成功回應皆為 200..299；baseUrl 根目錄直接回傳 2xx 合法 Atom XML 以通過「測試連線」。' },
+    { id: 'a3', title: 'TTFB < 10 秒', desc: 'Feed 完整下載 < 10s、縮圖完整下載 < 10s、書籍下載回應標頭 (TTFB) < 10s（大 PDF 串流無逾時）。' },
+    { id: 'a4', title: '檔案大小標頭', desc: '下載回應提供 Content-Length，且 <link> 提供整數 length 屬性以顯示下載進度條。' },
+    { id: 'a5', title: 'Basic Auth 與避免跨源重導向', desc: '接受預先送出的 Basic Auth，Feed/下載/縮圖認證一致；禁止跨源 301/302 重導向（含 http→https）以免 Authorization 被剝除。' }
+  ]},
+  { group: 'B. XML 與 Atom 結構', items: [
+    { id: 'b1', title: '無前綴預設命名空間', desc: '使用 xmlns="http://www.w3.org/2005/Atom" 與無前綴標籤（<feed>/<entry>/<link>），不可用 <atom:...>。' },
+    { id: 'b2', title: '良構 XML', desc: '所有屬性值（特別是 URL 查詢參數的 &）正確跳脫為 &amp;。' },
+    { id: 'b3', title: '導覽連結標記明確', desc: '分類 <entry> 不含 acquisition link，且導覽連結明確標記 rel="subsection" 或 type="...;kind=navigation"。' },
+    { id: 'b4', title: '分頁連結與防循環', desc: '提供 rel="next" 與 rel="previous"/"prev"；最後一頁不輸出 rel="next"，也不指回已造訪頁。' }
+  ]},
+  { group: 'C. URL、格式與縮圖', items: [
+    { id: 'c1', title: '站點絕對路徑與 RFC 3986 編碼', desc: 'href 使用 / 開頭路徑或完整 URL，路徑段已正確 percent-encode（特別是 %、#、空白與中文）。' },
+    { id: 'c2', title: 'Acquisition rel 嚴格 http://', desc: 'rel 必須以 http://opds-spec.org/acquisition 開頭（不可寫成 https://）。' },
+    { id: 'c3', title: '副檔名或精確小寫 MIME', desc: 'URL 路徑盡量帶 .pdf/.epub 副檔名；若無副檔名，<link type> 必須為全小寫無參數的 application/pdf 或 application/epub+zip。' },
+    { id: 'c4', title: '縮圖排在原圖之前', desc: 'rel="http://opds-spec.org/image/thumbnail" 排在 rel="http://opds-spec.org/image" 之前。' }
+  ]},
+  { group: 'D. 識別碼與持久化穩定性', items: [
+    { id: 'd1', title: '穩定且唯一的 <id>', desc: '跨請求／跨重啟永久穩定，同頁不可重複；同書多格式收斂在同一個 <entry> 內。' },
+    { id: 'd2', title: '穩定的 <updated> 與長期下載 URL', desc: '<updated> 反映實際修改時間（不可為 now()）；下載 href 不可帶短效過期 token，確保雲端紀錄可隨時重新下載。' }
+  ]}
+];
+
+// === THEME ===
+document.querySelectorAll('.theme-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.documentElement.setAttribute('data-theme', btn.dataset.setTheme);
+    document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// === TABS ===
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + target).classList.add('active');
+  });
+});
+
+// === MEMORY BAR CHART ===
+const memChart = document.getElementById('memory-chart');
+[...SERVERS].sort((a, b) => a.memMb - b.memMb).forEach(s => {
+  const pct = Math.min(100, (s.memMb / 1000) * 100);
+  const row = document.createElement('div');
+  row.className = 'bar-row';
+  row.innerHTML = `
+    <div class="bar-name">${s.name}</div>
+    <div class="bar-track" title="${s.name}: ${s.memLabel}">
+      <div class="bar-fill ${s.memLevel}" style="width:${pct}%"></div>
+      <div class="bar-threshold" title="256 MB 偏好上限"></div>
+    </div>
+    <div class="bar-val">${s.memLabel}</div>
+  `;
+  memChart.appendChild(row);
+});
+
+// === SURVEY FILTER & COMPARE ===
+const activeFilters = new Set();
+const compareIds = new Set(['ropds', 'opdshelf', 'stump']);
+
+function matchesFilters(s) {
+  for (const f of activeFilters) {
+    if (f === 'mem' && s.memMb >= 256) return false;
+    if (f === 'folder' && !s.folder) return false;
+    if (f === 'auth' && !s.auth) return false;
+    if (f === 'pdfThumb' && !s.pdfThumb) return false;
+    if (f === 'docker' && !s.docker) return false;
+    if (f === 'ro' && !s.ro) return false;
+    if (f === 'oss' && !s.oss) return false;
+  }
+  return true;
+}
+
+function renderCompare() {
+  const area = document.getElementById('compare-area');
+  if (compareIds.size === 0) {
+    area.innerHTML = '<div class="muted">尚未勾選比較方案，請點擊下方卡片的「加入比較」。</div>';
+    return;
+  }
+  area.innerHTML = '';
+  for (const id of compareIds) {
+    const s = SERVERS.find(x => x.id === id);
+    if (!s) continue;
+    const col = document.createElement('div');
+    col.className = 'compare-col';
+    col.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <h4>${s.name}</h4>
+        <button class="details-toggle" data-uncompare="${s.id}">移除</button>
+      </div>
+      <div class="compare-item"><strong>技術棧 / 記憶體</strong>${s.stack}（${s.memLabel}）</div>
+      <div class="compare-item"><strong>OPDS 1.2 &amp; 認證</strong>${s.opdsAuth}</div>
+      <div class="compare-item"><strong>資料夾階層</strong>${s.folderDesc}</div>
+      <div class="compare-item"><strong>PDF 縮圖 / 格式</strong>${s.pdfThumbDesc}</div>
+      <div class="compare-item"><strong>唯讀掛載 (:ro)</strong>${s.roDesc}</div>
+      <div class="compare-item"><strong>適配度</strong>${s.score}</div>
+    `;
+    area.appendChild(col);
+  }
+  area.querySelectorAll('[data-uncompare]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      compareIds.delete(btn.dataset.uncompare);
+      renderCompare();
+      renderServers();
+    });
+  });
+}
+
+function renderServers() {
+  const grid = document.getElementById('server-grid');
+  grid.innerHTML = '';
+  let matched = 0;
+  SERVERS.forEach(s => {
+    const ok = matchesFilters(s);
+    if (ok) matched++;
+    const inCmp = compareIds.has(s.id);
+    const card = document.createElement('div');
+    card.className = 'server-card' + (s.highlight ? ' highlight' : '');
+    if (!ok) card.style.opacity = '0.35';
+    card.innerHTML = `
+      <div class="server-head">
+        <div>
+          <h3 class="server-title"><a href="${s.url}" target="_blank" rel="noopener">${s.name}</a></h3>
+          <div class="server-sub">${s.repo} · ${s.stack}</div>
+        </div>
+        <button class="details-toggle" data-cmp="${s.id}">${inCmp ? '✓ 已在比較' : '+ 加入比較'}</button>
+      </div>
+      <div class="tag-row">
+        <span class="badge ${s.memLevel}">${s.memLabel}</span>
+        <span class="badge ${s.folder ? 'ok' : 'bad'}">${s.folder ? '✓ 多層資料夾' : '✕ 無完整資料夾樹'}</span>
+        <span class="badge ${s.auth ? 'ok' : 'bad'}">${s.auth ? '✓ Basic Auth' : '✕ 非 Basic Auth'}</span>
+        <span class="badge ${s.pdfThumb ? 'ok' : 'warn'}">${s.pdfThumb ? '✓ PDF 縮圖' : '⚠ PDF 縮圖弱'}</span>
+        <span class="badge ${s.ro ? 'ok' : 'warn'}">${s.ro ? '✓ 可 :ro' : '⚠ 需寫入'}</span>
+      </div>
+      <div class="muted">${s.activity} ｜ <strong>${s.score}</strong></div>
+      <button class="details-toggle" data-expand="${s.id}">展開優缺點與查核細節 ▾</button>
+      <div class="server-extra" id="extra-${s.id}">
+        <strong>優點：</strong>
+        <ul>${s.pros.map(p => `<li>${p}</li>`).join('')}</ul>
+        <strong>限制與地雷：</strong>
+        <ul>${s.cons.map(c => `<li>${c}</li>`).join('')}</ul>
+        <div class="muted">Docker：${s.dockerDesc}</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+  document.getElementById('filter-status').textContent = `目前符合條件：${matched} / ${SERVERS.length} 套（不符合者已半透明淡化）`;
+
+  grid.querySelectorAll('[data-expand]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const box = document.getElementById('extra-' + btn.dataset.expand);
+      const isOpen = box.classList.toggle('open');
+      btn.textContent = isOpen ? '收合細節 ▴' : '展開優缺點與查核細節 ▾';
+    });
+  });
+  grid.querySelectorAll('[data-cmp]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.cmp;
+      if (compareIds.has(id)) compareIds.delete(id);
+      else if (compareIds.size < 4) compareIds.add(id);
+      renderCompare();
+      renderServers();
+    });
+  });
+}
+
+document.querySelectorAll('#filter-bar .chip[data-filter]').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const f = chip.dataset.filter;
+    if (activeFilters.has(f)) {
+      activeFilters.delete(f);
+      chip.classList.remove('active');
+    } else {
+      activeFilters.add(f);
+      chip.classList.add('active');
+    }
+    renderServers();
+  });
+});
+document.getElementById('reset-filters').addEventListener('click', () => {
+  activeFilters.clear();
+  document.querySelectorAll('#filter-bar .chip[data-filter]').forEach(c => c.classList.remove('active'));
+  renderServers();
+});
+renderCompare();
+renderServers();
+
+// === SIMULATOR A: UTF-8 vs LATIN-1 ===
+const sampleXml = `Content-Type: application/atom+xml;profile=opds-catalog; charset=utf-8
+
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>我的 PDF 技術書庫</title>
+  <entry>
+    <id>urn:sha256:9f86d081</id>
+    <title>紅樓夢（直排精校版）</title>
+    <author><name>曹雪芹</name></author>
+  </entry>
+</feed>`;
+
+function utf8ToLatin1Mojibake(str) {
+  const bytes = new TextEncoder().encode(str);
+  let out = '';
+  for (const b of bytes) out += String.fromCharCode(b);
+  return out;
+}
+
+const utf8Out = document.getElementById('sim-utf8-out');
+const btnOk = document.getElementById('sim-utf8-ok');
+const btnBad = document.getElementById('sim-utf8-bad');
+
+function showUtf8(ok) {
+  btnOk.classList.toggle('primary', ok);
+  btnBad.classList.toggle('primary', !ok);
+  if (ok) {
+    utf8Out.textContent = sampleXml;
+  } else {
+    const brokenBody = utf8ToLatin1Mojibake(sampleXml.split('\n\n')[1]);
+    utf8Out.textContent = `Content-Type: application/atom+xml;profile=opds-catalog  (← 缺少 charset=utf-8！)\n\n` + brokenBody;
+  }
+}
+btnOk.addEventListener('click', () => showUtf8(true));
+btnBad.addEventListener('click', () => showUtf8(false));
+showUtf8(true);
+
+// === SIMULATOR B: TIMEOUT TIMELINE ===
+const TL_DATA = {
+  download: {
+    bar: `<div class="tl-seg tl-limit" style="width:32%">連線 + 重導向 + TTFB（限 10s）</div><div class="tl-seg tl-stream">串流寫入磁碟（無逾時上限，數百 MB PDF 安全下載）</div>`,
+    desc: 'downloadBook() 僅在 client.send(request).timeout(10s) 設限；收到標頭後進入 streamedResponse.stream 無逾時，但服務端不可在送標頭前做耗時轉檔或冷掃描。'
+  },
+  feed: {
+    bar: `<div class="tl-seg tl-limit" style="width:100%">連線 + 重導向 + 標頭 + 完整 XML 下載（整段限 10s）</div>`,
+    desc: 'fetchFeed() 呼叫 client.get(...).timeout(10s)，整份 Atom XML 必須在 10 秒內完整傳完，建議每頁分頁控制在 20–50 筆。'
+  },
+  thumb: {
+    bar: `<div class="tl-seg tl-limit" style="width:100%">連線 + 重導向 + 標頭 + 完整縮圖下載（整段限 10s）</div>`,
+    desc: 'fetchThumbnailBytesOverHttp() 整張縮圖須在 10 秒內完成；即時呼叫 pdftoppm 產縮圖若超過 10s 會逾時，建議服務端快取縮圖並將 image/thumbnail 排在原圖前。'
+  }
+};
+function showTl(key) {
+  document.querySelectorAll('[data-tl]').forEach(b => b.classList.toggle('primary', b.dataset.tl === key));
+  document.getElementById('tl-bar').innerHTML = TL_DATA[key].bar;
+  document.getElementById('tl-desc').textContent = TL_DATA[key].desc;
+}
+document.querySelectorAll('[data-tl]').forEach(b => b.addEventListener('click', () => showTl(b.dataset.tl)));
+showTl('download');
+
+// === SIMULATOR C: FORMAT DETECTOR ===
+const EXT_MAP = { '.epub': 'EPUB', '.pdf': 'PDF', '.txt': 'TXT', '.azw3': 'AZW3', '.cbz': 'CBZ', '.md': 'MD' };
+const MIME_MAP = {
+  'application/epub+zip': 'EPUB',
+  'application/pdf': 'PDF',
+  'text/plain': 'TXT',
+  'application/x-mobipocket-ebook': 'AZW3',
+  'application/vnd.amazon.ebook': 'AZW3',
+  'application/vnd.comicbook+zip': 'CBZ',
+  'application/x-cbz': 'CBZ',
+  'text/markdown': 'MD'
+};
+const hrefIn = document.getElementById('fmt-href');
+const mimeIn = document.getElementById('fmt-mime');
+const fmtOut = document.getElementById('fmt-out');
+
+function runFormatSim() {
+  const rawHref = hrefIn.value.trim();
+  const mime = mimeIn.value.trim();
+  let path = rawHref;
+  let note = '';
+  try {
+    const u = new URL(rawHref);
+    path = u.pathname;
+    if (u.hash) note = `⚠ 偵測到未編碼 '#'，fragment "${u.hash}" 被截斷，path 變成 "${path}"`;
+  } catch {
+    path = rawHref.split('?')[0].split('#')[0];
+  }
+  let decoded = path;
+  try { decoded = decodeURIComponent(path); } catch {}
+  const lastSeg = decoded.split('/').pop().toLowerCase();
+  let step1 = null;
+  for (const [ext, fmt] of Object.entries(EXT_MAP)) {
+    if (lastSeg.endsWith(ext)) { step1 = fmt; break; }
+  }
+  const step2 = step1 ? '(略過，步驟一已命中)' : (MIME_MAP[mime] || null);
+  const finalFmt = step1 || (MIME_MAP[mime] || null);
+
+  let lines = [
+    `解析路徑 (path): ${path}`,
+    `步驟 1（副檔名優先）: ${step1 ? '✅ 命中 ' + step1 : '✕ 未命中'}`,
+    `步驟 2（嚴格小寫無參數 MIME）: ${step1 ? step2 : (step2 ? '✅ 命中 ' + step2 : '✕ 未命中（注意區分大小寫與 ; 參數）')}`,
+    `最終結果: ${finalFmt ? '✅ 判定為 ' + finalFmt + '（可下載）' : '❌ null（書目在目錄中將半透明置灰無法點擊！）'}`
+  ];
+  if (note) lines.unshift(note);
+  fmtOut.textContent = lines.join('\n');
+}
+hrefIn.addEventListener('input', runFormatSim);
+mimeIn.addEventListener('input', runFormatSim);
+document.querySelectorAll('[data-fmt-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = btn.dataset.fmtPreset;
+    if (p === '1') { hrefIn.value = 'https://nas.local/opds/download/1.pdf?token=abc'; mimeIn.value = ''; }
+    if (p === '2') { hrefIn.value = 'https://nas.local/books/42/download'; mimeIn.value = 'application/pdf; charset=binary'; }
+    if (p === '3') { hrefIn.value = 'https://nas.local/opds/C#教學.pdf'; mimeIn.value = ''; }
+    if (p === '4') { hrefIn.value = 'https://nas.local/books/42/download'; mimeIn.value = 'application/pdf'; }
+    runFormatSim();
+  });
+});
+runFormatSim();
+
+// === INTERACTIVE CHECKLIST ===
+const STORAGE_KEY = 'elinkbook_opds_checklist_v1';
+let checkedMap = {};
+try { checkedMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch {}
+
+function saveChecklist() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedMap)); } catch {}
+}
+
+function renderChecklist() {
+  const container = document.getElementById('checklist-container');
+  container.innerHTML = '';
+  let total = 0, done = 0;
+  CHECKLIST.forEach(g => {
+    const wrap = document.createElement('div');
+    wrap.className = 'check-group';
+    wrap.innerHTML = `<h3>${g.group}</h3>`;
+    g.items.forEach(item => {
+      total++;
+      const isChecked = !!checkedMap[item.id];
+      if (isChecked) done++;
+      const label = document.createElement('label');
+      label.className = 'check-item' + (isChecked ? ' checked' : '');
+      label.innerHTML = `
+        <input type="checkbox" data-chk="${item.id}" ${isChecked ? 'checked' : ''}>
+        <div>
+          <div class="check-title">${item.title}</div>
+          <div class="check-desc">${item.desc}</div>
+        </div>
+      `;
+      wrap.appendChild(label);
+    });
+    container.appendChild(wrap);
+  });
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('chk-fill').style.width = pct + '%';
+  document.getElementById('chk-text').textContent = `${done} / ${total} (${pct}%)`;
+
+  container.querySelectorAll('input[data-chk]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      checkedMap[cb.dataset.chk] = cb.checked;
+      saveChecklist();
+      renderChecklist();
+    });
+  });
+}
+document.getElementById('chk-all').addEventListener('click', () => {
+  CHECKLIST.forEach(g => g.items.forEach(i => checkedMap[i.id] = true));
+  saveChecklist();
+  renderChecklist();
+});
+document.getElementById('chk-reset').addEventListener('click', () => {
+  checkedMap = {};
+  saveChecklist();
+  renderChecklist();
+});
+renderChecklist();
+</script>
+</body>
+</html>

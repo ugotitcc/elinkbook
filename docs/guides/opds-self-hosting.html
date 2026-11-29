@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自架 elinkBook 純資料夾 OPDS 1.2 服務（OPDShelf 圖文互動指南）</title>
+<style>
+  :root {
+    --bg: #f6f3ed;
+    --surface: #ffffff;
+    --surface-2: #f1ede4;
+    --border: #dfd8ca;
+    --text: #1f2421;
+    --text-muted: #5b635e;
+    --accent: #22577a;
+    --accent-soft: #e6f0f7;
+    --ok: #1e7a4c;
+    --ok-bg: #e7f6ee;
+    --warn: #9a5b00;
+    --warn-bg: #fff4df;
+    --bad: #b42318;
+    --bad-bg: #fdeceb;
+    --code-bg: #1e2429;
+    --code-text: #eaf0f6;
+    --shadow: 0 3px 14px rgba(20, 26, 22, 0.06);
+    --radius: 14px;
+  }
+  [data-theme="dark"] {
+    --bg: #121517;
+    --surface: #1a1f23;
+    --surface-2: #232a2f;
+    --border: #323b42;
+    --text: #ecf0f3;
+    --text-muted: #99a5ae;
+    --accent: #6ab7e8;
+    --accent-soft: #1b3140;
+    --ok: #4cc98a;
+    --ok-bg: #143225;
+    --warn: #f0b44c;
+    --warn-bg: #362811;
+    --bad: #f97066;
+    --bad-bg: #3a1918;
+    --code-bg: #0e1113;
+    --code-text: #e6edf3;
+    --shadow: 0 3px 14px rgba(0, 0, 0, 0.4);
+  }
+  [data-theme="eink"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f2f2f2;
+    --border: #111111;
+    --text: #000000;
+    --text-muted: #2f2f2f;
+    --accent: #000000;
+    --accent-soft: #e9e9e9;
+    --ok: #000000;
+    --ok-bg: #efefef;
+    --warn: #000000;
+    --warn-bg: #e5e5e5;
+    --bad: #000000;
+    --bad-bg: #dddddd;
+    --code-bg: #f4f4f4;
+    --code-text: #000000;
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+    background: var(--surface-2);
+    padding: 0.12em 0.4em;
+    border-radius: 5px;
+    font-size: 0.88em;
+    border: 1px solid var(--border);
+  }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .header-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1rem;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.08rem;
+    line-height: 1.25;
+  }
+  .brand span {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display: block;
+  }
+  .nav-links {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+  .nav-links a { color: var(--text-muted); }
+  .nav-links a:hover { color: var(--accent); text-decoration: none; }
+  .theme-switch {
+    display: flex;
+    gap: 4px;
+    background: var(--surface-2);
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .theme-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .theme-btn.active { background: var(--accent); color: #fff; }
+
+  /* Main */
+  main {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 24px 20px 70px;
+  }
+
+  /* Hero */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .hero h2 {
+    margin: 0 0 8px;
+    font-size: 1.55rem;
+    line-height: 1.3;
+  }
+  .hero p {
+    margin: 0 0 16px;
+    color: var(--text-muted);
+    max-width: 780px;
+  }
+  .feature-pills {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+  }
+  .pill {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+  }
+  .pill strong { display: block; font-size: 0.92rem; margin-bottom: 2px; }
+  .pill span { font-size: 0.82rem; color: var(--text-muted); }
+
+  /* Section */
+  section.block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+    scroll-margin-top: 78px;
+  }
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-head h2 { margin: 0; font-size: 1.2rem; }
+  .muted { color: var(--text-muted); font-size: 0.88rem; }
+
+  /* Architecture Diagram */
+  .diagram-wrap {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    overflow-x: auto;
+    margin-top: 12px;
+  }
+  .diagram-wrap svg {
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+    display: block;
+  }
+
+  /* Mode selector tabs */
+  .mode-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .mode-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.86rem;
+    cursor: pointer;
+  }
+  .mode-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* Two-column builder */
+  .builder-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .form-panel {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .field label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .field input[type="text"],
+  .field input[type="number"] {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 0.86rem;
+  }
+  .field .hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  .inline-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .ext-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ext-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+  .ext-chip input { accent-color: var(--accent); }
+  .toggle-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .toggle-line input { margin-top: 4px; accent-color: var(--accent); }
+
+  /* Code Box */
+  .code-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--code-bg);
+  }
+  .code-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: var(--code-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  [data-theme="eink"] .code-bar {
+    background: #e6e6e6;
+    border-bottom: 1px solid #111;
+  }
+  .code-actions { display: flex; gap: 6px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  pre.code-body {
+    margin: 0;
+    padding: 14px;
+    color: var(--code-text);
+    font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  /* Alert boxes */
+  .callout {
+    border-radius: 10px;
+    padding: 12px 15px;
+    margin: 12px 0;
+    font-size: 0.88rem;
+    border: 1px solid var(--border);
+  }
+  .callout.ok { background: var(--ok-bg); border-color: var(--ok); }
+  .callout.warn { background: var(--warn-bg); border-color: var(--warn); }
+  .callout.bad { background: var(--bad-bg); border-color: var(--bad); }
+  .callout strong { display: block; margin-bottom: 3px; }
+
+  /* Network detail panels */
+  .net-panel { display: none; }
+  .net-panel.active { display: block; }
+  .do-dont {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 12px 0;
+  }
+
+  /* Phone Mockup for Step 4 */
+  .app-guide-grid {
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 22px;
+    align-items: start;
+  }
+  .phone-frame {
+    border: 3px solid var(--text);
+    border-radius: 26px;
+    background: var(--surface);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .phone-status {
+    background: var(--surface-2);
+    padding: 6px 14px;
+    font-size: 0.72rem;
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  .phone-appbar {
+    padding: 10px 14px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .phone-body {
+    padding: 12px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 0.82rem;
+  }
+  .mock-field {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    background: var(--surface-2);
+  }
+  .mock-field .mf-lbl { font-size: 0.7rem; color: var(--text-muted); font-weight: 700; }
+  .mock-field .mf-val {
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 0.8rem;
+    word-break: break-all;
+    margin-top: 2px;
+  }
+  .mock-btn-row { display: flex; gap: 8px; margin-top: 4px; }
+  .mock-btn {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+  }
+  .mock-btn.fill { background: var(--accent); color: #fff; }
+  .site-list {
+    margin-top: 10px;
+    border-top: 1px dashed var(--border);
+    padding-top: 10px;
+  }
+  .site-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    background: var(--surface-2);
+    font-size: 0.78rem;
+  }
+
+  /* FAQ Accordion */
+  .faq-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  .faq-q {
+    width: 100%;
+    text-align: left;
+    background: var(--surface-2);
+    color: var(--text);
+    border: none;
+    padding: 12px 15px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .faq-a {
+    display: none;
+    padding: 12px 15px;
+    background: var(--surface);
+    font-size: 0.88rem;
+    border-top: 1px solid var(--border);
+  }
+  .faq-item.open .faq-a { display: block; }
+  .faq-item.open .faq-arrow { transform: rotate(180deg); }
+
+  @media (max-width: 860px) {
+    .builder-grid, .app-guide-grid, .do-dont { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">OP</div>
+      <div>
+        <h1>elinkBook 自架 OPDS 1.2 圖文指南</h1>
+        <span>使用 OPDShelf（Docker）打造純資料夾 PDF／EPUB 遠端書庫</span>
+      </div>
+    </div>
+    <nav class="nav-links">
+      <a href="#arch">架構圖解</a>
+      <a href="#step1">1. 產生設定</a>
+      <a href="#step2">2. 啟動服務</a>
+      <a href="#step3">3. 網路安全</a>
+      <a href="#step4">4. 連線 App</a>
+      <a href="#faq">常見問題</a>
+    </nav>
+    <div class="theme-switch" role="group" aria-label="主題切換">
+      <button class="theme-btn active" data-set-theme="light">淺色</button>
+      <button class="theme-btn" data-set-theme="dark">深色</button>
+      <button class="theme-btn" data-set-theme="eink">E-Ink</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">已通過 elinkBook 15 項 OPDS 1.2 契約實測驗證</div>
+    <h2>5 分鐘用 Docker 架好你的個人 PDF／EPUB 遠端書庫</h2>
+    <p>不需要把 PDF 匯入 Calibre 複製第二份、不吃記憶體，只要把現有資料夾掛進 <strong>OPDShelf</strong> 容器，就能用 elinkBook 隨時依原本的資料夾階層瀏覽、看封面、直接下載閱讀，還能與原本的 Calibre（EPUB）站點並存。</p>
+    <div class="feature-pills">
+      <div class="pill"><strong>零資料庫、即時反映</strong><span>新增或搬移 PDF 立即出現，不必手動重掃</span></div>
+      <div class="pill"><strong>書庫嚴格唯讀 (:ro)</strong><span>快取外移至獨立 DATA_DIR，絕不改動原檔</span></div>
+      <div class="pill"><strong>自動產出 PDF 封面</strong><span>官方映像內建 Poppler，支援 amd64 / arm64</span></div>
+      <div class="pill"><strong>極致輕量 &lt; 50 MB</strong><span>Rust 單一執行檔，NAS／樹莓派輕鬆常駐</span></div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE DIAGRAM -->
+  <section id="arch" class="block">
+    <div class="step-head">
+      <div class="step-num">圖</div>
+      <div>
+        <h2>整體運作架構與連線路徑</h2>
+        <div class="muted">切換下方存取情境，即時檢視資料流與安全性邊界</div>
+      </div>
+    </div>
+
+    <div class="mode-tabs" id="arch-mode-tabs">
+      <button class="mode-btn" data-mode="lan">情境 A：區網直連 (HTTP)</button>
+      <button class="mode-btn active" data-mode="tailscale">情境 B：Tailscale 零開埠（推薦）</button>
+      <button class="mode-btn" data-mode="https">情境 C：反向代理 HTTPS</button>
+    </div>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 920 230" xmlns="http://www.w3.org/2000/svg" aria-label="OPDShelf 與 elinkBook 運作架構圖">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/>
+          </marker>
+        </defs>
+
+        <!-- Storage Box -->
+        <rect x="14" y="20" width="195" height="82" rx="10" fill="var(--surface)" stroke="var(--ok)" stroke-width="2"/>
+        <text x="111" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">你的 PDF / EPUB 資料夾</text>
+        <text x="111" y="68" text-anchor="middle" font-size="11.5" fill="var(--ok)" font-weight="700">唯讀掛載 :ro（原檔零修改）</text>
+        <text x="111" y="87" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">/app/books</text>
+
+        <rect x="14" y="124" width="195" height="74" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" stroke-dasharray="5 3"/>
+        <text x="111" y="151" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">獨立快取資料夾</text>
+        <text x="111" y="171" text-anchor="middle" font-size="11" fill="var(--text-muted)">DATA_DIR=/app/data（可寫）</text>
+        <text x="111" y="187" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">PDF 封面快取 / 設定</text>
+
+        <!-- Arrows to Docker -->
+        <line x1="209" y1="61" x2="262" y2="85" stroke="var(--ok)" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="209" y1="160" x2="262" y2="135" stroke="var(--text-muted)" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+        <!-- Docker Container -->
+        <rect x="268" y="34" width="210" height="150" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
+        <text x="373" y="62" text-anchor="middle" font-size="14" font-weight="800" fill="var(--accent)">OPDShelf Docker 容器</text>
+        <text x="373" y="83" text-anchor="middle" font-size="11" fill="var(--text)">koalilla/opds-server:latest</text>
+        <text x="373" y="106" text-anchor="middle" font-size="11" fill="var(--text-muted)">• OPDS 1.2 Atom XML (UTF-8)</text>
+        <text x="373" y="124" text-anchor="middle" font-size="11" fill="var(--text-muted)">• HTTP Basic Auth</text>
+        <text x="373" y="142" text-anchor="middle" font-size="11" fill="var(--text-muted)">• 內建 Poppler 產 PDF 封面</text>
+        <text x="373" y="164" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ok)">Rust 單檔｜&lt; 50 MB RAM</text>
+
+        <!-- Network Layer (Dynamic) -->
+        <line x1="478" y1="109" x2="526" y2="109" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#arrow)"/>
+        <rect id="svg-net-box" x="532" y="54" width="155" height="110" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text id="svg-net-title" x="609" y="84" text-anchor="middle" font-size="13" font-weight="800" fill="var(--accent)">Tailscale 私網</text>
+        <text id="svg-net-line1" x="609" y="107" text-anchor="middle" font-size="11" fill="var(--text)">WireGuard 加密</text>
+        <text id="svg-net-line2" x="609" y="125" text-anchor="middle" font-size="11" fill="var(--text-muted)">免開公網 Port</text>
+        <text id="svg-net-line3" x="609" y="145" text-anchor="middle" font-size="10.5" fill="var(--ok)" font-weight="700">跨網即連最省心</text>
+
+        <!-- Arrow to elinkBook -->
+        <line x1="687" y1="109" x2="732" y2="109" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+        <!-- elinkBook App -->
+        <rect x="738" y="24" width="168" height="172" rx="14" fill="var(--surface)" stroke="var(--text)" stroke-width="2.2"/>
+        <text x="822" y="50" text-anchor="middle" font-size="14" font-weight="800" fill="var(--text)">elinkBook App</text>
+        <text x="822" y="68" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">遠端書庫（多站點並存）</text>
+        <rect x="752" y="80" width="140" height="44" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="822" y="99" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">站點 1：自建 PDF 書庫</text>
+        <text x="822" y="115" text-anchor="middle" font-size="10" fill="var(--text-muted)">OPDShelf（純資料夾）</text>
+        <rect x="752" y="134" width="140" height="44" rx="7" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.3"/>
+        <text x="822" y="153" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text)">站點 2：原有 Calibre</text>
+        <text x="822" y="169" text-anchor="middle" font-size="10" fill="var(--text-muted)">EPUB 書庫（互不干擾）</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- STEP 1: INTERACTIVE DOCKER COMPOSE BUILDER -->
+  <section id="step1" class="block">
+    <div class="step-head">
+      <div class="step-num">1</div>
+      <div>
+        <h2>客製化產生你的 <code>docker-compose.yml</code></h2>
+        <div class="muted">修改左側欄位，右側設定檔與步驟 4 的 elinkBook 連線資料會同步更新</div>
+      </div>
+    </div>
+
+    <div class="builder-grid">
+      <div class="form-panel">
+        <div class="field">
+          <label for="in-books">你的 PDF 書庫本機路徑（唯讀掛載 <code>:ro</code>）</label>
+          <input id="in-books" type="text" value="/volume1/Books/PDF">
+          <div class="hint">Linux/NAS 例：<code>/volume1/Books/PDF</code>；Windows Docker 例：<code>D:/Books/PDF</code></div>
+        </div>
+
+        <div class="field">
+          <label for="in-data">快取與設定目錄（<code>DATA_DIR</code>，需可寫）</label>
+          <input id="in-data" type="text" value="./data">
+          <div class="hint">把封面快取放這裡，原始書庫目錄就能完全唯讀不留 <code>.opdshelf</code></div>
+        </div>
+
+        <div class="field">
+          <label>要透過 OPDS 公開的檔案格式</label>
+          <div class="ext-checks" id="ext-checks">
+            <label class="ext-chip"><input type="checkbox" value="pdf" checked> pdf</label>
+            <label class="ext-chip"><input type="checkbox" value="epub" checked> epub</label>
+            <label class="ext-chip"><input type="checkbox" value="cbz"> cbz</label>
+            <label class="ext-chip"><input type="checkbox" value="txt"> txt</label>
+            <label class="ext-chip"><input type="checkbox" value="md"> md</label>
+            <label class="ext-chip"><input type="checkbox" value="azw3"> azw3</label>
+          </div>
+        </div>
+
+        <div class="inline-row">
+          <div class="field" style="flex:1;">
+            <label for="in-user">登入帳號</label>
+            <input id="in-user" type="text" value="reader">
+          </div>
+          <div class="field" style="flex:1.2;">
+            <label for="in-pass">登入密碼</label>
+            <div class="inline-row">
+              <input id="in-pass" type="text" value="change-me-strong-pass">
+              <button class="btn" id="gen-pass" title="產生隨機密碼">隨機</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="inline-row">
+          <div class="field" style="width:120px;">
+            <label for="in-port">對外 Port</label>
+            <input id="in-port" type="number" value="3000" min="1" max="65535">
+          </div>
+          <div class="field" style="flex:1;">
+            <label for="in-host-ip" id="lbl-host-ip">主機 Tailscale IP / 網址</label>
+            <input id="in-host-ip" type="text" value="100.64.0.10">
+          </div>
+        </div>
+
+        <div class="field" id="base-url-wrap" style="display:none;">
+          <label for="in-baseurl">公開 HTTPS 網址（<code>BASE_URL</code>，不含結尾斜線）</label>
+          <input id="in-baseurl" type="text" value="https://opds.example.com">
+          <div class="hint">反向代理對外 HTTPS 時必填，確保 Feed 內所有連結與站點同源</div>
+        </div>
+
+        <label class="toggle-line">
+          <input type="checkbox" id="in-smb">
+          <span>書庫位在 <strong>SMB / NFS 網路掛載磁碟</strong>（自動加入 <code>WATCH=false</code> 與 <code>SCAN_INTERVAL=600</code>）</span>
+        </label>
+      </div>
+
+      <div>
+        <div class="code-card">
+          <div class="code-bar">
+            <span>docker-compose.yml</span>
+            <div class="code-actions">
+              <button class="btn" id="copy-compose">複製 YAML</button>
+              <button class="btn primary" id="dl-compose">下載檔案</button>
+            </div>
+          </div>
+          <pre class="code-body" id="compose-output"></pre>
+        </div>
+        <div class="callout ok">
+          <strong>系統資料夾自動略過</strong>
+          OPDShelf 已內建忽略 <code>@eaDir</code>、<code>#recycle</code>、<code>@Recycle</code>、<code>$RECYCLE.BIN</code>、<code>lost+found</code> 與 <code>.</code> 開頭隱藏檔，無須手動清理 NAS 縮圖夾。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2: START & VERIFY -->
+  <section id="step2" class="block">
+    <div class="step-head">
+      <div class="step-num">2</div>
+      <div>
+        <h2>啟動容器並確認健康狀態</h2>
+        <div class="muted">在放置 <code>docker-compose.yml</code> 的資料夾內執行以下指令</div>
+      </div>
+    </div>
+
+    <div class="code-card">
+      <div class="code-bar">
+        <span>終端機指令</span>
+        <div class="code-actions">
+          <button class="btn" data-copy-target="cmd-start">複製指令</button>
+        </div>
+      </div>
+      <pre class="code-body" id="cmd-start">docker compose up -d
+docker compose logs -f opdshelf
+# 另開視窗確認健康檢查（應回傳 ok）：
+curl -s http://127.0.0.1:3000/healthz</pre>
+    </div>
+    <p class="muted" style="margin-bottom:0;">看到日誌出現 <code>library ready: N books</code> 即代表掃描完成，可以開始連線！</p>
+  </section>
+
+  <!-- STEP 3: NETWORK & SECURITY -->
+  <section id="step3" class="block">
+    <div class="step-head">
+      <div class="step-num">3</div>
+      <div>
+        <h2>依你的環境設定網路與安全性</h2>
+        <div class="muted">與上方架構圖同步切換；點選你想採用的存取方式查看對應設定</div>
+      </div>
+    </div>
+
+    <div class="mode-tabs" id="net-mode-tabs">
+      <button class="mode-btn" data-mode="lan">區網直連 (HTTP)</button>
+      <button class="mode-btn active" data-mode="tailscale">Tailscale 零開埠（推薦）</button>
+      <button class="mode-btn" data-mode="https">反向代理 HTTPS (Caddy / Cloudflare)</button>
+    </div>
+
+    <div class="net-panel" id="panel-lan">
+      <div class="callout ok">
+        <strong>適用：只在同一個家用 Wi-Fi 內看書</strong>
+        無需申請網域或憑證，elinkBook 原生允許區網 HTTP 連線；仍建議設定帳號密碼保護書庫。
+      </div>
+      <p>在 elinkBook 填入 <code>http://&lt;NAS區網IP&gt;:3000/</code> 即可（建議在路由器幫 NAS 綁定固定區網 IP）。</p>
+    </div>
+
+    <div class="net-panel active" id="panel-tailscale">
+      <div class="callout ok">
+        <strong>個人跨網自架最推薦：零開埠、免申請網域、全程加密</strong>
+        不需要在路由器轉發 Port，也不用擔心公網暴露管理面板。
+      </div>
+      <ol>
+        <li>在 NAS／伺服器與你的手機／平板／E-Ink 閱讀器各自安裝 <strong>Tailscale</strong> 並登入同一個帳號。</li>
+        <li><code>docker-compose.yml</code> 不需要設定 <code>BASE_URL</code>。</li>
+        <li>直接用 NAS 的 Tailscale IP（如 <code>http://100.x.y.z:3000/</code>）或 MagicDNS 連入 elinkBook，出門在外一樣加密直連。</li>
+      </ol>
+    </div>
+
+    <div class="net-panel" id="panel-https">
+      <div class="do-dont">
+        <div class="callout ok" style="margin:0;">
+          <strong>✅ 正確做法</strong>
+          1. 在 <code>docker-compose.yml</code> 設定 <code>BASE_URL=https://opds.example.com</code>。<br>
+          2. 在 elinkBook 直接填最終的 <code>https://</code> 網址。<br>
+          3. 反向代理層<strong>不要</strong>另外開啟 Basic Auth，把 <code>Authorization</code> 原樣透傳給 OPDShelf。
+        </div>
+        <div class="callout bad" style="margin:0;">
+          <strong>❌ 常見地雷（會回 401 失敗）</strong>
+          1. 在 elinkBook 填 <code>http://</code> 讓反向代理 301 轉成 <code>https://</code>（跨源重導向會被 <code>dart:io</code> 自動剝除 <code>Authorization</code> 標頭！）。<br>
+          2. 在 Cloudflare Tunnel 路徑上開啟 Cloudflare Access 網頁登入（OPDS 不支援瀏覽器 Cookie 登入）。
+        </div>
+      </div>
+
+      <div class="code-card">
+        <div class="code-bar">
+          <span>Caddyfile 最小反向代理範例（自動 HTTPS）</span>
+          <div class="code-actions">
+            <button class="btn" data-copy-target="cmd-caddy">複製 Caddyfile</button>
+          </div>
+        </div>
+        <pre class="code-body" id="cmd-caddy">opds.example.com {
+    reverse_proxy 127.0.0.1:3000
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 4: CONNECT IN ELINKBOOK -->
+  <section id="step4" class="block">
+    <div class="step-head">
+      <div class="step-num">4</div>
+      <div>
+        <h2>在 elinkBook 新增「遠端書庫站點」（與 Calibre 並存）</h2>
+        <div class="muted">右側手機示意圖已自動帶入你在步驟 1 填寫的網址與帳密</div>
+      </div>
+    </div>
+
+    <div class="app-guide-grid">
+      <div>
+        <ol>
+          <li>開啟 elinkBook，進入 <strong>遠端書庫</strong> → 點選 <strong>新增站點</strong>。</li>
+          <li>選擇站點進入頁面：
+            <div class="mode-tabs" style="margin:8px 0;">
+              <button class="mode-btn active" data-entry="root">根目錄 /（含最近新增＋資料夾）</button>
+              <button class="mode-btn" data-entry="folders">直達實體資料夾 /opds/folders</button>
+            </div>
+          </li>
+          <li>將右側示意圖中的 <strong>伺服器網址、帳號、密碼</strong> 填入 App（密碼會加密存於裝置安全儲存區）。</li>
+          <li>點擊 <strong>測試連線</strong>，顯示成功後按儲存，即可開始逐層瀏覽繁體中文資料夾並下載 PDF！</li>
+        </ol>
+
+        <div class="callout warn">
+          <strong>與既有 Calibre（EPUB）雙站點並存</strong>
+          elinkBook 原生支援多組遠端書庫站點：你可以保留原本的 Calibre 站點專讀 EPUB，再用這個 OPDShelf 站點專讀純資料夾 PDF，彼此完全獨立、互不干擾。
+        </div>
+      </div>
+
+      <!-- Phone UI Mockup -->
+      <div class="phone-frame" aria-label="elinkBook 新增遠端書庫站點示意">
+        <div class="phone-status">
+          <span>elinkBook</span>
+          <span>遠端書庫站點</span>
+        </div>
+        <div class="phone-appbar">
+          <span>新增遠端書庫站點</span>
+          <button class="btn" id="copy-app-url" style="font-size:0.72rem;padding:3px 8px;">複製網址</button>
+        </div>
+        <div class="phone-body">
+          <div class="mock-field">
+            <div class="mf-lbl">站點名稱</div>
+            <div class="mf-val">自建 PDF 書庫</div>
+          </div>
+          <div class="mock-field">
+            <div class="mf-lbl">伺服器類型</div>
+            <div class="mf-val">標準 OPDS</div>
+          </div>
+          <div class="mock-field">
+            <div class="mf-lbl">伺服器網址</div>
+            <div class="mf-val" id="mock-url">http://100.64.0.10:3000/</div>
+          </div>
+          <div class="mock-field">
+            <div class="mf-lbl">帳號 / 密碼</div>
+            <div class="mf-val" id="mock-auth">reader / ••••••••</div>
+          </div>
+          <div class="mock-btn-row">
+            <div class="mock-btn">測試連線 ✓</div>
+            <div class="mock-btn fill">儲存站點</div>
+          </div>
+          <div class="site-list">
+            <div class="mf-lbl" style="margin-bottom:5px;">儲存後的遠端書庫清單：</div>
+            <div class="site-item"><strong>自建 PDF 書庫</strong><span>OPDShelf</span></div>
+            <div class="site-item"><strong>我的 Calibre 書庫</strong><span>Calibre EPUB</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ & MAINTENANCE -->
+  <section id="faq" class="block">
+    <div class="step-head">
+      <div class="step-num">?</div>
+      <div>
+        <h2>已知相容性說明與日常維運</h2>
+        <div class="muted">點擊展開詳細說明</div>
+      </div>
+    </div>
+
+    <div class="faq-item open">
+      <button class="faq-q"><span>1. 下載幾百 MB 的大 PDF 會不會超過 10 秒逾時斷掉？</span><span class="faq-arrow">▾</span></button>
+      <div class="faq-a">不會！elinkBook 的 10 秒逾時只套用在連線與收到回應標頭（TTFB）階段，真正串流寫入磁碟時沒有逾時限制；OPDShelf 直接串流原檔且附帶 <code>Content-Length</code>，大型 PDF 可穩定下載並正常顯示進度條。</div>
+    </div>
+
+    <div class="faq-item">
+      <button class="faq-q"><span>2. 為什麼資料夾清單中的 PDF 封面載入流量略大？</span><span class="faq-arrow">▾</span></button>
+      <div class="faq-a">OPDShelf 在 XML 中把原圖 <code>/cover/</code> 排在縮圖 <code>/thumb/</code> 之前，而 elinkBook 會抓取第一個命中的圖片連結。PDF 封面由 <code>pdftoppm</code> 轉為 JPEG 並快取於 <code>DATA_DIR/cache/covers/</code>，顯示完全正常，僅首次載入時體積略大於 320×480 縮圖，且載過後會在手機端快取。</div>
+    </div>
+
+    <div class="faq-item">
+      <button class="faq-q"><span>3. 如果我在伺服器上改名或搬移 PDF，elinkBook 的「僅雲端紀錄」重下會怎樣？</span><span class="faq-arrow">▾</span></button>
+      <div class="faq-a">OPDShelf 以檔案相對於 <code>BOOKS_DIR</code> 的路徑作為書籍 <code>&lt;id&gt;</code> 與下載網址。只要檔案位置不變，刪除本機檔後的「僅雲端紀錄」隨時能直接重新下載；若在伺服器端搬移或改名了該檔，舊的雲端紀錄網址會失效，只要重新從遠端書庫下載一次即可。</div>
+    </div>
+
+    <div class="faq-item">
+      <button class="faq-q"><span>4. 為什麼在 elinkBook 裡看不到遠端書庫搜尋列？</span><span class="faq-arrow">▾</span></button>
+      <div class="faq-a">elinkBook 目前尚未實作 OPDS <code>rel="search"</code> 搜尋介面，因此最順手的用法是把 PDF 依主題整理成多層資料夾，在 elinkBook 中透過 OPDShelf 的 <strong>Folders</strong>（資料夾階層）與 <strong>Recently added</strong>（最近新增）快速找書。</div>
+    </div>
+
+    <div class="faq-item">
+      <button class="faq-q"><span>5. 日後要如何更新 OPDShelf 到最新版？</span><span class="faq-arrow">▾</span></button>
+      <div class="faq-a">
+        在 <code>docker-compose.yml</code> 所在資料夾執行：
+        <div class="code-card" style="margin-top:8px;">
+          <div class="code-bar"><span>更新指令</span><button class="btn" data-copy-target="cmd-update">複製</button></div>
+          <pre class="code-body" id="cmd-update">docker compose pull && docker compose up -d</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// === THEME ===
+document.querySelectorAll('.theme-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.documentElement.setAttribute('data-theme', btn.dataset.setTheme);
+    document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// === STATE ===
+let currentMode = 'tailscale'; // lan | tailscale | https
+let currentEntry = 'root';     // root | folders
+
+const elBooks = document.getElementById('in-books');
+const elData = document.getElementById('in-data');
+const elUser = document.getElementById('in-user');
+const elPass = document.getElementById('in-pass');
+const elPort = document.getElementById('in-port');
+const elHostIp = document.getElementById('in-host-ip');
+const elBaseUrl = document.getElementById('in-baseurl');
+const elSmb = document.getElementById('in-smb');
+const elCompose = document.getElementById('compose-output');
+
+const SVG_MODES = {
+  lan: {
+    title: '家用區網直連',
+    l1: 'HTTP 明文 + Basic Auth',
+    l2: '限同一個 Wi-Fi 內網',
+    l3: '設定最簡單'
+  },
+  tailscale: {
+    title: 'Tailscale 私網',
+    l1: 'WireGuard 點對點加密',
+    l2: '免開公網 Port',
+    l3: '跨網即連最省心'
+  },
+  https: {
+    title: '反向代理 HTTPS',
+    l1: 'Caddy / CF Tunnel',
+    l2: '須設 BASE_URL 同源',
+    l3: '透傳 Authorization'
+  }
+};
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  document.querySelectorAll('.net-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + mode).classList.add('active');
+
+  // Update SVG
+  const info = SVG_MODES[mode];
+  document.getElementById('svg-net-title').textContent = info.title;
+  document.getElementById('svg-net-line1').textContent = info.l1;
+  document.getElementById('svg-net-line2').textContent = info.l2;
+  document.getElementById('svg-net-line3').textContent = info.l3;
+
+  // Update Form Labels
+  const lblIp = document.getElementById('lbl-host-ip');
+  const baseWrap = document.getElementById('base-url-wrap');
+  if (mode === 'lan') {
+    lblIp.textContent = 'NAS / 主機區網 IP';
+    if (elHostIp.value.startsWith('100.')) elHostIp.value = '192.168.1.50';
+    baseWrap.style.display = 'none';
+  } else if (mode === 'tailscale') {
+    lblIp.textContent = '主機 Tailscale IP / MagicDNS';
+    if (elHostIp.value.startsWith('192.168.')) elHostIp.value = '100.64.0.10';
+    baseWrap.style.display = 'none';
+  } else {
+    lblIp.textContent = '本機對應 Port（供反向代理）';
+    baseWrap.style.display = 'block';
+  }
+  updateOutputs();
+}
+
+function getSelectedExts() {
+  const checked = [...document.querySelectorAll('#ext-checks input:checked')].map(i => i.value);
+  return checked.length ? checked.join(',') : 'pdf';
+}
+
+function updateOutputs() {
+  const books = elBooks.value.trim() || '/volume1/Books/PDF';
+  const data = elData.value.trim() || './data';
+  const user = elUser.value.trim();
+  const pass = elPass.value.trim();
+  const port = elPort.value.trim() || '3000';
+  const exts = getSelectedExts();
+  const baseUrl = elBaseUrl.value.trim().replace(/\/+$/, '') || 'https://opds.example.com';
+
+  const envLines = [
+    `      - PORT=3000`,
+    `      - HOST=0.0.0.0`,
+    `      - BOOKS_DIR=/app/books`,
+    `      - DATA_DIR=/app/data`,
+    `      - ALLOWED_EXTENSIONS=${exts}`,
+  ];
+  if (user && pass) {
+    envLines.push(`      - ADMIN_USERNAME=${user}`);
+    envLines.push(`      - ADMIN_PASSWORD=${pass}`);
+  } else {
+    envLines.push(`      # 帳號與密碼兩者皆填才會啟用 HTTP Basic Auth`);
+  }
+  envLines.push(`      - PAGE_SIZE=50`);
+  envLines.push(`      - TZ=Asia/Taipei`);
+  if (currentMode === 'https') {
+    envLines.push(`      - BASE_URL=${baseUrl}`);
+  }
+  if (elSmb.checked) {
+    envLines.push(`      - WATCH=false`);
+    envLines.push(`      - SCAN_INTERVAL=600`);
+  }
+
+  const yaml = `services:
+  opdshelf:
+    image: koalilla/opds-server:latest
+    container_name: opdshelf-pdf
+    ports:
+      - "${port}:3000"
+    volumes:
+      - ${books}:/app/books:ro
+      - ${data}:/app/data
+    environment:
+${envLines.join('\n')}
+    restart: unless-stopped`;
+
+  elCompose.textContent = yaml;
+
+  // Update Step 2 curl port
+  document.getElementById('cmd-start').textContent =
+`docker compose up -d
+docker compose logs -f opdshelf
+# 另開視窗確認健康檢查（應回傳 ok）：
+curl -s http://127.0.0.1:${port}/healthz`;
+
+  // Update Caddyfile
+  const domain = baseUrl.replace(/^https?:\/\//, '');
+  document.getElementById('cmd-caddy').textContent =
+`${domain} {
+    reverse_proxy 127.0.0.1:${port}
+}`;
+
+  // Update Step 4 Phone Mockup
+  const suffix = currentEntry === 'folders' ? '/opds/folders' : '/';
+  let fullUrl = '';
+  if (currentMode === 'https') {
+    fullUrl = baseUrl + suffix;
+  } else {
+    const host = elHostIp.value.trim() || '192.168.1.50';
+    fullUrl = `http://${host}:${port}${suffix}`;
+  }
+  document.getElementById('mock-url').textContent = fullUrl;
+  document.getElementById('mock-auth').textContent = (user && pass)
+    ? `${user} / ${'•'.repeat(Math.min(12, pass.length))}`
+    : '（匿名連線，未設帳密）';
+}
+
+// Event bindings
+document.querySelectorAll('[data-mode]').forEach(b => {
+  b.addEventListener('click', () => setMode(b.dataset.mode));
+});
+document.querySelectorAll('[data-entry]').forEach(b => {
+  b.addEventListener('click', () => {
+    currentEntry = b.dataset.entry;
+    document.querySelectorAll('[data-entry]').forEach(x => x.classList.toggle('active', x.dataset.entry === currentEntry));
+    updateOutputs();
+  });
+});
+[elBooks, elData, elUser, elPass, elPort, elHostIp, elBaseUrl].forEach(el => {
+  el.addEventListener('input', updateOutputs);
+});
+elSmb.addEventListener('change', updateOutputs);
+document.querySelectorAll('#ext-checks input').forEach(cb => cb.addEventListener('change', updateOutputs));
+
+// Random strong password
+document.getElementById('gen-pass').addEventListener('click', () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+  let p = '';
+  for (let i = 0; i < 16; i++) p += chars[Math.floor(Math.random() * chars.length)];
+  elPass.value = p;
+  updateOutputs();
+});
+
+// Copy helpers
+function flashBtn(btn, msg) {
+  const orig = btn.textContent;
+  btn.textContent = msg;
+  setTimeout(() => btn.textContent = orig, 1400);
+}
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => flashBtn(btn, '已複製 ✓')).catch(() => flashBtn(btn, '請手動複製'));
+}
+document.getElementById('copy-compose').addEventListener('click', e => copyText(elCompose.textContent, e.target));
+document.getElementById('copy-app-url').addEventListener('click', e => copyText(document.getElementById('mock-url').textContent, e.target));
+document.querySelectorAll('[data-copy-target]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = document.getElementById(btn.dataset.copyTarget);
+    copyText(target.textContent, btn);
+  });
+});
+
+// Download docker-compose.yml
+document.getElementById('dl-compose').addEventListener('click', () => {
+  const blob = new Blob([elCompose.textContent + '\n'], { type: 'text/yaml;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'docker-compose.yml';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+// FAQ Accordion
+document.querySelectorAll('.faq-q').forEach(btn => {
+  btn.addEventListener('click', () => btn.parentElement.classList.toggle('open'));
+});
+
+setMode('tailscale');
+</script>
+</body>
+</html>
