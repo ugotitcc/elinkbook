@@ -1572,5 +1572,188 @@ void main() {
       expect(find.text('無法使用搜尋，請檢查網路連線或站點設定'), findsOneWidget);
       expect(opds.fetchFeedCalls, [null]);
     });
+
+    const osdUrl = 'http://192.168.1.100:8080/opds/osd';
+    const osdFeed = OpdsFeed(
+      title: '根',
+      searchDescriptionUrl: osdUrl,
+      entries: [entry1],
+    );
+    final progress = find.byKey(const Key('remote_catalog_search_progress'));
+
+    FakeOpdsClient osdClient([OpdsFeed root = osdFeed]) => FakeOpdsClient(
+          feeds: {server.baseUrl: root, resultUrl: const OpdsFeed(title: 'r')},
+          searchTemplates: {osdUrl: template},
+        );
+
+    testWidgets('按下才抓描述文件，之後走相同流程', (tester) async {
+      final opds = osdClient();
+      await pumpScreen(tester, opdsClient: opds);
+      expect(opds.fetchSearchTemplateCalls, isEmpty);
+      await search(tester, '紅樓');
+      expect(opds.fetchSearchTemplateCalls, [osdUrl]);
+      expect(opds.fetchFeedCalls, [null, resultUrl]);
+    });
+
+    testWidgets('直接樣板優先，不抓描述文件', (tester) async {
+      final opds = osdClient(
+        OpdsFeed(
+          title: '根',
+          searchTemplate: template,
+          searchDescriptionUrl: osdUrl,
+        ),
+      );
+      await pumpScreen(tester, opdsClient: opds);
+      await search(tester, '紅樓');
+      expect(opds.fetchSearchTemplateCalls, isEmpty);
+    });
+
+    testWidgets('抓取失敗顯示 SnackBar，目錄內容保留且可再按', (tester) async {
+      final opds = osdClient()..searchTemplateError = Exception('boom');
+      await pumpScreen(tester, opdsClient: opds);
+      await tester.tap(searchButton);
+      await tester.pumpAndSettle();
+      expect(find.text('無法使用搜尋，請檢查網路連線或站點設定'), findsOneWidget);
+      expect(find.text('紅樓夢'), findsOneWidget);
+      expect(field, findsNothing);
+      expect(tester.widget<IconButton>(searchButton).onPressed, isNotNull);
+    });
+
+    testWidgets('抓取中停用按鈕、顯示指示，重複點擊只發一次', (tester) async {
+      final completer = Completer<void>();
+      final opds = osdClient()..searchTemplatePendingCompleter = completer;
+      await pumpScreen(tester, opdsClient: opds);
+      await tester.tap(searchButton);
+      await tester.pump();
+      expect(progress, findsOneWidget);
+      await tester.tap(searchButton, warnIfMissed: false);
+      await tester.pump();
+      expect(opds.fetchSearchTemplateCalls, [osdUrl]);
+      completer.complete();
+      await tester.pumpAndSettle();
+      expect(field, findsOneWidget);
+    });
+
+    testWidgets('E-Ink 抓取中只停用按鈕，不顯示轉圈', (tester) async {
+      final completer = Completer<void>();
+      final opds = osdClient()..searchTemplatePendingCompleter = completer;
+      await pumpScreen(tester, opdsClient: opds, isEinkMode: true);
+      await tester.tap(searchButton);
+      await tester.pump();
+      expect(progress, findsNothing);
+      expect(tester.widget<IconButton>(searchButton).onPressed, isNull);
+      completer.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('取消輸入框後不發搜尋請求，按鈕可再按', (tester) async {
+      final opds = osdClient();
+      await pumpScreen(tester, opdsClient: opds);
+      await tester.tap(searchButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('remote_search_cancel')));
+      await tester.pumpAndSettle();
+      expect(opds.fetchFeedCalls, [null]);
+      expect(tester.widget<IconButton>(searchButton).onPressed, isNotNull);
+    });
+
+    for (final fails in [false, true]) {
+      testWidgets('抓取中下鑽到別頁後回應到達（失敗=$fails）：不彈框也不提示', (tester) async {
+        const navUrl = 'http://192.168.1.100:8080/opds/by-author';
+        final completer = Completer<void>();
+        final opds = FakeOpdsClient(
+          feeds: {
+            server.baseUrl: const OpdsFeed(
+              title: '根',
+              searchDescriptionUrl: osdUrl,
+              navigationLinks: [OpdsNavigationLink(title: '作者', href: navUrl)],
+            ),
+            navUrl: const OpdsFeed(title: '作者'),
+          },
+          searchTemplates: {osdUrl: template},
+        )..searchTemplatePendingCompleter = completer;
+        if (fails) opds.searchTemplateError = Exception('boom');
+        await pumpScreen(tester, opdsClient: opds);
+        await tester.tap(searchButton);
+        await tester.pump();
+        await tester.tap(find.text('作者'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        completer.complete();
+        await tester.pumpAndSettle();
+        expect(field, findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(tester.widget<IconButton>(searchButton).onPressed, isNotNull);
+      });
+    }
+
+    testWidgets('E-Ink 抓取中換頁：新頁立即可搜尋，舊回應不彈框也不干擾新請求', (tester) async {
+      const page2 = 'http://192.168.1.100:8080/opds/p2';
+      final oldRequest = Completer<void>();
+      final newRequest = Completer<void>();
+      final opds = FakeOpdsClient(
+        feeds: {
+          server.baseUrl: const OpdsFeed(
+            title: '根',
+            searchDescriptionUrl: osdUrl,
+            nextUrl: page2,
+          ),
+          page2: const OpdsFeed(title: 'p2', searchDescriptionUrl: osdUrl),
+        },
+        searchTemplates: {osdUrl: template},
+      )..searchTemplatePendingCompleter = oldRequest;
+      VoidCallback? onPressed() =>
+          tester.widget<IconButton>(searchButton).onPressed;
+      await pumpScreen(tester, opdsClient: opds, isEinkMode: true);
+      await tester.tap(searchButton);
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const Key('remote_catalog_eink_next_page_button')),
+      );
+      await tester.pumpAndSettle();
+      expect(onPressed(), isNotNull); // 換頁後立即可按
+
+      opds.searchTemplatePendingCompleter = newRequest;
+      await tester.tap(searchButton);
+      await tester.pump();
+      oldRequest.complete();
+      await tester.pumpAndSettle();
+      expect(field, findsNothing);
+      expect(onPressed(), isNull); // 舊回應不可解除新請求的停用狀態
+
+      newRequest.complete();
+      await tester.pumpAndSettle();
+      expect(field, findsOneWidget);
+      expect(opds.fetchSearchTemplateCalls, [osdUrl, osdUrl]);
+    });
+
+    for (final eink in [false, true]) {
+      testWidgets('換頁後的搜尋宣告（E-Ink=$eink）', (tester) async {
+        const page2 = 'http://192.168.1.100:8080/opds/p2';
+        final opds = FakeOpdsClient(feeds: {
+          server.baseUrl: OpdsFeed(
+            title: '根',
+            searchTemplate: template,
+            nextUrl: page2,
+          ),
+          page2: const OpdsFeed(title: 'p2'),
+        });
+        await pumpScreen(tester, opdsClient: opds, isEinkMode: eink);
+        await tester.tap(
+          find.byKey(
+            Key(
+              eink
+                  ? 'remote_catalog_eink_next_page_button'
+                  : 'remote_catalog_load_more_button',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // 累加分頁保留宣告；整頁替換以新頁為準
+        expect(searchButton, eink ? findsNothing : findsOneWidget);
+      });
+    }
   });
 }

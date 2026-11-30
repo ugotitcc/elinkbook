@@ -90,6 +90,9 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
   String? _nextUrl;
   String? _prevUrl;
   OpdsSearchTemplate? _searchTemplate;
+  String? _searchDescriptionUrl;
+  bool _fetchingSearch = false;
+  int _pageGeneration = 0;
   bool _loadingMore = false;
   // 〔審查 review-plan-issue-5.md Minor 採納〕ListView 沒有替換 Key，
   // Element／ScrollableState 在 _goToPage() 整批替換 _entries 後仍是
@@ -158,6 +161,7 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
         _nextUrl = feed.nextUrl;
         _prevUrl = feed.prevUrl;
         _searchTemplate = feed.searchTemplate;
+        _searchDescriptionUrl = feed.searchDescriptionUrl;
         _loading = false;
       });
     } catch (_) {
@@ -186,6 +190,8 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
         _navigationLinks.addAll(feed.navigationLinks);
         _entries.addAll(feed.entries);
         _nextUrl = feed.nextUrl;
+        _searchTemplate ??= feed.searchTemplate;
+        _searchDescriptionUrl ??= feed.searchDescriptionUrl;
         _loadingMore = false;
       });
     } catch (_) {
@@ -204,7 +210,11 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
   /// 選的書也會一併下載，實際上卻被靜默忽略——比起保留容易誤解的狀態，
   /// 換頁清空更符合直覺。
   Future<void> _goToPage(String pageUrl) async {
-    setState(() => _loadingMore = true);
+    setState(() {
+      _pageGeneration++;
+      _fetchingSearch = false;
+      _loadingMore = true;
+    });
     final fallbackTitles = _fallbackTitles();
     try {
       final feed = await _client.fetchFeed(
@@ -223,6 +233,8 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
           ..addAll(feed.entries);
         _nextUrl = feed.nextUrl;
         _prevUrl = feed.prevUrl;
+        _searchTemplate = feed.searchTemplate;
+        _searchDescriptionUrl = feed.searchDescriptionUrl;
         _selectedRemoteBookIds.clear();
         _loadingMore = false;
       });
@@ -254,9 +266,41 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
     ));
   }
 
+  bool get _hasSearch => _searchTemplate != null || _searchDescriptionUrl != null;
+
+  bool _isSearchResponseActive(int generation) =>
+      mounted &&
+      generation == _pageGeneration &&
+      ModalRoute.of(context)?.isCurrent != false;
+
   Future<void> _onSearchPressed() async {
-    final template = _searchTemplate;
-    if (template == null) return;
+    if (_fetchingSearch) return;
+    OpdsSearchTemplate? template = _searchTemplate;
+    if (template == null) {
+      final descriptionUrl = _searchDescriptionUrl;
+      if (descriptionUrl == null) return;
+      final generation = _pageGeneration;
+      setState(() => _fetchingSearch = true);
+      try {
+        template = await _client.fetchSearchTemplate(
+          widget.server,
+          password: _password,
+          descriptionUrl: descriptionUrl,
+        );
+      } catch (_) {
+        if (mounted && generation == _pageGeneration) {
+          setState(() => _fetchingSearch = false);
+        }
+        if (_isSearchResponseActive(generation)) {
+          _showSearchFailedSnackBar();
+        }
+        return;
+      }
+      if (mounted && generation == _pageGeneration) {
+        setState(() => _fetchingSearch = false);
+      }
+      if (!mounted || !_isSearchResponseActive(generation)) return;
+    }
     final keyword = await RemoteSearchDialog.show(
       context,
       initialQuery: widget.searchQuery ?? '',
@@ -380,12 +424,21 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
       appBar: AppBar(
         title: Text(widget.title ?? widget.searchQuery ?? widget.server.name),
         actions: [
-          if (_searchTemplate != null)
+          if (_hasSearch)
             IconButton(
               key: const Key('remote_catalog_search_button'),
-              icon: const Icon(Icons.search),
+              icon: _fetchingSearch && !widget.isEinkMode
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        key: Key('remote_catalog_search_progress'),
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Icon(Icons.search),
               tooltip: l10n.remoteCatalogSearchAction,
-              onPressed: _onSearchPressed,
+              onPressed: _fetchingSearch ? null : _onSearchPressed,
             ),
           IconButton(
             key: const Key('remote_catalog_download_button'),
