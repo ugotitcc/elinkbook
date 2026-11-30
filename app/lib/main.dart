@@ -392,9 +392,7 @@ Future<void> main() async {
     accountRepository: cloudAccountRepository,
   );
   // epic-29-cloud-import Issue 3/4：Google Drive／OneDrive 瀏覽＋下載。
-  // 皆無內部可變的 session 狀態（不像 OpdsHttpClient 的
-  // _visitedFeedUrls），單一共用實例即可，不需要比照 createOpdsClient
-  // 那樣的工廠函式。
+  // 皆無內部可變的 session 狀態，單一共用實例即可。
   final CloudStorageClient googleDriveStorageClient = GoogleDriveStorageClient(
     oauthClient: googleDriveOAuthClient,
   );

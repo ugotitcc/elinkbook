@@ -36,6 +36,9 @@ class FakeOpdsClient implements OpdsClient {
   /// 非 `null` 時 [fetchFeed] 等待此 completer 完成再回應，模擬換頁請求進行中。
   Completer<void>? fetchFeedPendingCompleter;
 
+  /// 非 `null` 時 [fetchFeed] 記錄呼叫後拋出這個例外，模擬抓頁失敗。
+  Object? fetchFeedError;
+
   /// 非 `null` 時 [downloadBook] 拋出這個例外，模擬下載失敗。
   Object? downloadError;
 
@@ -83,6 +86,7 @@ class FakeOpdsClient implements OpdsClient {
     if (completer != null) {
       await completer.future;
     }
+    if (fetchFeedError != null) throw fetchFeedError!;
     final key = feedUrl ?? server.baseUrl;
     final feed = _feeds[key];
     if (feed == null) {

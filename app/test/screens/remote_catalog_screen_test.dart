@@ -1815,4 +1815,109 @@ void main() {
       await tester.pumpAndSettle();
     });
   });
+
+  group('載入更多的分頁循環防護', () {
+    const page2 = 'http://192.168.1.100:8080/opds/page2';
+    const page3 = 'http://192.168.1.100:8080/opds/page3';
+    const sub = 'http://192.168.1.100:8080/opds/sub';
+    final loadMore = find.byKey(const Key('remote_catalog_load_more_button'));
+    OpdsFeed feed(String? next) => OpdsFeed(title: 't', nextUrl: next);
+
+    Future<void> tapLoadMore(WidgetTester tester) async {
+      await tester.tap(loadMore);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('next 指回首頁：視為分頁結束', (tester) async {
+      final opds = FakeOpdsClient(
+        feeds: {server.baseUrl: feed(page2), page2: feed(server.baseUrl)},
+      );
+      await pumpScreen(tester, opdsClient: opds);
+      await tapLoadMore(tester);
+      expect(loadMore, findsNothing);
+      expect(opds.fetchFeedCalls, [null, page2]);
+    });
+
+    testWidgets('子分類畫面的 next 指回自己的首頁：視為分頁結束', (tester) async {
+      final opds = FakeOpdsClient(
+        feeds: {sub: feed(page2), page2: feed(sub)},
+      );
+      await pumpScreen(tester, opdsClient: opds, feedUrl: sub);
+      await tapLoadMore(tester);
+      expect(loadMore, findsNothing);
+    });
+
+    testWidgets('next 指回已載入頁：視為分頁結束', (tester) async {
+      final opds = FakeOpdsClient(
+        feeds: {
+          server.baseUrl: feed(page2),
+          page2: feed(page3),
+          page3: feed(page2),
+        },
+      );
+      await pumpScreen(tester, opdsClient: opds);
+      await tapLoadMore(tester);
+      await tapLoadMore(tester);
+      expect(loadMore, findsNothing);
+      expect(opds.fetchFeedCalls, [null, page2, page3]);
+    });
+
+    testWidgets('首頁 next 指向自己：按下後按鈕消失，不發請求', (tester) async {
+      final opds = FakeOpdsClient(
+        feeds: {server.baseUrl: feed(server.baseUrl)},
+      );
+      await pumpScreen(tester, opdsClient: opds);
+      await tapLoadMore(tester);
+      expect(loadMore, findsNothing);
+      expect(opds.fetchFeedCalls, [null]);
+    });
+
+    testWidgets('第 2 頁 next 指向自己：載入後按鈕立即消失', (tester) async {
+      final opds = FakeOpdsClient(
+        feeds: {server.baseUrl: feed(page2), page2: feed(page2)},
+      );
+      await pumpScreen(tester, opdsClient: opds);
+      await tapLoadMore(tester);
+      expect(loadMore, findsNothing);
+      expect(opds.fetchFeedCalls, [null, page2]);
+    });
+
+    testWidgets('E-Ink 第 1 → 2 → 1 頁後「下一頁」仍可用', (tester) async {
+      final prev = find.byKey(
+        const Key('remote_catalog_eink_prev_page_button'),
+      );
+      final next = find.byKey(
+        const Key('remote_catalog_eink_next_page_button'),
+      );
+      final opds = FakeOpdsClient(
+        feeds: {
+          server.baseUrl: feed(page2),
+          page2: OpdsFeed(title: 't', prevUrl: server.baseUrl),
+        },
+      );
+      await pumpScreen(tester, opdsClient: opds, isEinkMode: true);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      await tester.tap(prev);
+      await tester.pumpAndSettle();
+      expect(tester.widget<OutlinedButton>(next).onPressed, isNotNull);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(opds.fetchFeedCalls, [null, page2, server.baseUrl, page2]);
+    });
+
+    testWidgets('載入失敗後再按會重新請求同一頁', (tester) async {
+      final opds = FakeOpdsClient(
+        feeds: {server.baseUrl: feed(page2), page2: feed(null)},
+      );
+      await pumpScreen(tester, opdsClient: opds);
+      opds.fetchFeedError = StateError('斷線');
+      await tapLoadMore(tester);
+      expect(loadMore, findsOneWidget);
+      opds.fetchFeedError = null;
+      await tapLoadMore(tester);
+      expect(opds.fetchFeedCalls, [null, page2, page2]);
+      expect(loadMore, findsNothing);
+    });
+  });
 }
