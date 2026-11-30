@@ -64,7 +64,7 @@ class OpdsSearchTemplate {
 // 皆為選填，納入 == / hashCode
 ```
 
-- [ ] **Step 1：建分支並提交 Discovery 文件**
+- [x] **Step 1：建分支並提交 Discovery 文件**
 
 ```bash
 git checkout -b feat/epic-69-opds-search
@@ -73,7 +73,7 @@ git status --short   # 確認 reviews/ 沒有被加入
 git commit -m "docs(epic-69): 遠端書庫搜尋的 Discovery 與 Issue 1 計畫"
 ```
 
-- [ ] **Step 2：寫失敗測試**
+- [x] **Step 2：寫失敗測試**
 
 ```dart
 import 'package:elinkbook/remote/opds_types.dart';
@@ -151,14 +151,14 @@ void main() {
 }
 ```
 
-- [ ] **Step 3：跑測試確認失敗**　`flutter test test/remote/opds_search_template_test.dart`，預期編譯失敗（型別不存在）。
+- [x] **Step 3：跑測試確認失敗**　`flutter test test/remote/opds_search_template_test.dart`，預期編譯失敗（型別不存在）。
 
-- [ ] **Step 4：實作**
+- [x] **Step 4：實作**
 
 佔位符用 `RegExp(r'\{([^{}]*)\}')`。去掉結尾 `?` 後名稱為 `searchTerms` 者代入 `Uri.encodeComponent(keyword)`，其餘代空字串；必須用 `replaceAllMapped` 一次掃完（關鍵字不會被二次代換）。**代入後**才 `baseUri.resolve()`。`opds_types.dart` 的 `OpdsFeed` 類別註解（第 3-5 行）補一句：`searchTemplate` 保留原始樣板（可能是相對路徑、含大括號），由 `OpdsSearchTemplate.expand()` 展開時才解析（另兩處相關註解在 Task 2、3 更新）。
 
-- [ ] **Step 5：跑測試確認通過**（指令同 Step 3），再跑 `flutter analyze`。
-- [ ] **Step 6：提交**　`git add app/lib/remote/opds_types.dart app/test/remote/opds_search_template_test.dart && git commit -m "feat(remote): OpdsSearchTemplate 與 OpdsFeed 搜尋欄位"`
+- [x] **Step 5：跑測試確認通過**（指令同 Step 3），再跑 `flutter analyze`。
+- [x] **Step 6：提交**　`git add app/lib/remote/opds_types.dart app/test/remote/opds_search_template_test.dart && git commit -m "feat(remote): OpdsSearchTemplate 與 OpdsFeed 搜尋欄位"`
 
 ---
 
@@ -173,7 +173,7 @@ void main() {
 - 取用：Task 1 的 `OpdsSearchTemplate`。
 - 產出：`OpdsFeed parse(...)` 填入兩個新欄位；頂層函式 `OpdsSearchTemplate parseOpenSearchDescription(String xmlString, Uri descriptionUri)`，非良構或無可用 `Url` 時丟例外。
 
-- [ ] **Step 1：寫解析器失敗測試**（加進 `opds_feed_parser_test.dart` 的 `main()`）
+- [x] **Step 1：寫解析器失敗測試**（加進 `opds_feed_parser_test.dart` 的 `main()`）
 
 ```dart
 group('rel="search"', () {
@@ -270,7 +270,7 @@ group('rel="search"', () {
 
 若「無法解析」那筆在實作前 `Uri.resolve` 其實不丟例外，改用能讓它丟 `FormatException` 的 href（例如 `http://[bad`）。
 
-- [ ] **Step 2：寫描述文件失敗測試**（`opensearch_description_parser_test.dart`）
+- [x] **Step 2：寫描述文件失敗測試**（`opensearch_description_parser_test.dart`）
 
 ```dart
 import 'package:elinkbook/remote/opds_types.dart';
@@ -323,16 +323,16 @@ void main() {
 }
 ```
 
-- [ ] **Step 3：跑測試確認失敗**　`flutter test test/remote/opds_feed_parser_test.dart test/remote/opensearch_description_parser_test.dart`
+- [x] **Step 3：跑測試確認失敗**　`flutter test test/remote/opds_feed_parser_test.dart test/remote/opensearch_description_parser_test.dart`
 
-- [ ] **Step 4：實作**
+- [x] **Step 4：實作**
 
 解析器：在既有 feed 層 `<link>` 迴圈處理 `rel == 'search'`；`href.trim()` 為空直接略過（`Uri.resolve('')` 不丟例外，會回傳 feed 自身）。`type` 轉小寫後：含 `application/opensearchdescription+xml` → 第一個可解析者寫入 `searchDescriptionUrl`（`_resolve` 的 `FormatException` 就地接住並略過）；含 `application/atom+xml` 或為空 → `href.trim()` 通過 `isUsable` 才寫入第一個 `searchTemplate`（基準 `feedUri`，不呼叫 `_resolve`）。同步改寫類別註解第 8-12 行：`searchTemplate` 是「`OpdsFeed` 不含相對路徑」的例外。
 
 描述文件：`findElements('Url', namespace: '*')`；條件為 `type` 轉小寫後含 `application/atom+xml`、`method?.trim()` 為 `null`／空字串／不分大小寫等於 `get`、`template.trim()` 可用（回傳的樣板存 trim 後的值）。找不到丟 `const FormatException(...)`。
 
-- [ ] **Step 5：跑測試確認通過**，再跑 `flutter analyze`。
-- [ ] **Step 6：提交**　`git add app/lib/remote app/test/remote && git commit -m "feat(remote): 解析 OPDS 搜尋宣告與 OpenSearch 描述文件"`
+- [x] **Step 5：跑測試確認通過**，再跑 `flutter analyze`。
+- [x] **Step 6：提交**　`git add app/lib/remote app/test/remote && git commit -m "feat(remote): 解析 OPDS 搜尋宣告與 OpenSearch 描述文件"`
 
 ---
 
@@ -351,7 +351,7 @@ Future<OpdsSearchTemplate> fetchSearchTemplate(
 ```
 `FakeOpdsClient` 新增：建構參數 `Map<String, OpdsSearchTemplate> searchTemplates = const {}`（key 為描述文件網址）；欄位 `Object? searchTemplateError`、`Completer<void>? searchTemplatePendingCompleter`、`final List<String> fetchSearchTemplateCalls`。順序：記錄呼叫 → 把 completer 取到區域變數後等待（比照 `downloadBook`，測試中途換掉欄位不影響進行中的呼叫）→ 丟 error → 回傳對應值，沒有則丟 `StateError`。
 
-- [ ] **Step 1：寫失敗測試**
+- [x] **Step 1：寫失敗測試**
 
 ```dart
 import 'dart:convert';
@@ -438,13 +438,13 @@ void main() {
 }
 ```
 
-- [ ] **Step 2：跑測試確認失敗**　`flutter test test/remote/opds_http_client_test.dart`
-- [ ] **Step 3：實作**
+- [x] **Step 2：跑測試確認失敗**　`flutter test test/remote/opds_http_client_test.dart`
+- [x] **Step 3：實作**
 
 抽象介面加方法與中文文件註解（失敗或無可用樣板時丟例外）；同時改寫 `opds_client.dart` 第 60-61 行 `fetchFeed` 註解「所有 URL 皆保證為絕對路徑」，註明 `searchTemplate` 例外。`OpdsHttpClient`：先檢查 scheme；比照 `fetchFeed` 用 `createOpdsHttpClient`＋`buildOpdsAuthHeaders`＋`_timeout`，用畢 `close()`；以 `utf8.decode(response.bodyBytes, allowMalformed: true)` 交給解析函式。`fetchFeed()` 重建 `OpdsFeed` 處（約 71-77 行）補兩個欄位。同時更新 `FakeOpdsClient`。
 
-- [ ] **Step 4：跑測試確認通過**　`flutter test test/remote/opds_http_client_test.dart test/screens/remote_catalog_screen_test.dart`，再跑 `flutter analyze`。
-- [ ] **Step 5：提交**　`git add app/lib/remote app/test && git commit -m "feat(remote): OpdsClient 支援抓取 OpenSearch 描述文件"`
+- [x] **Step 4：跑測試確認通過**　`flutter test test/remote/opds_http_client_test.dart test/screens/remote_catalog_screen_test.dart`，再跑 `flutter analyze`。
+- [x] **Step 5：提交**　`git add app/lib/remote app/test && git commit -m "feat(remote): OpdsClient 支援抓取 OpenSearch 描述文件"`
 
 ---
 
@@ -469,7 +469,7 @@ void main() {
 | `remoteCatalogSearchFailedMessage` | 無法使用搜尋，請檢查網路連線或站點設定 | 无法使用搜索，请检查网络连接或站点设置 | Search is unavailable. Check your network connection or site settings. |
 | `remoteCatalogSearchEmptyMessage`（`{query}`: String） | 找不到符合「{query}」的書籍 | 找不到符合「{query}」的书籍 | No books match \"{query}\" |
 
-- [ ] **Step 1：寫失敗測試**
+- [x] **Step 1：寫失敗測試**
 
 `pumpScreen` 增加參數 `bool isEinkMode = false`、`String? searchQuery` 並傳給畫面。新增：
 
@@ -596,18 +596,18 @@ group('搜尋', () {
 });
 ```
 
-- [ ] **Step 2：跑測試確認失敗**　`flutter test test/screens/remote_catalog_screen_test.dart`
-- [ ] **Step 3：加字串並產生**　改四份 arb 後 `flutter gen-l10n`。
-- [ ] **Step 4：實作 `RemoteSearchDialog`**
+- [x] **Step 2：跑測試確認失敗**　`flutter test test/screens/remote_catalog_screen_test.dart`
+- [x] **Step 3：加字串並產生**　改四份 arb 後 `flutter gen-l10n`。
+- [x] **Step 4：實作 `RemoteSearchDialog`**
 
 必須是 `StatefulWidget` 自己持有並 `dispose` 輸入控制器（在外部 dispose 會在對話框退場動畫中用到已釋放的控制器）。`TextField` 設 `autofocus`、`textInputAction: TextInputAction.search`、`onSubmitted`；送出時 `trim()`，空字串什麼都不做。取消鈕文字用既有 `l10n.cancel`，送出鈕用 `l10n.remoteCatalogSearchAction`。
 
-- [ ] **Step 5：接畫面**
+- [x] **Step 5：接畫面**
 
 `_load()` 把 `searchTemplate` 存進 state。AppBar 在下載鈕之前加搜尋鈕（`Icons.search`、tooltip 用 `remoteCatalogSearchAction`），僅在有樣板時顯示。按下（`_onSearchPressed()`）：開對話框（預填 `widget.searchQuery ?? ''`）→ 交給 `_openSearchResults(template, keyword)`：`expand()`（接住 `FormatException` → `SnackBar` 顯示 `remoteCatalogSearchFailedMessage`）→ push 新畫面，`feedUrl` 為展開網址、`searchQuery` 為關鍵字、不傳 `title`，其餘參數比照 `_openSubsection`（下鑽**不**帶 `searchQuery`）。AppBar 標題改為 `widget.title ?? widget.searchQuery ?? widget.server.name`。空結果：`searchQuery != null` 且 `_entries`、`_navigationLinks` 皆空時，在 `_buildContent()` 的清單內顯示提示，分頁控制保留。
 
-- [ ] **Step 6：驗證**　測試通過；`flutter analyze`；`node tool/check_l10n_hardcoded_strings.js`；`flutter test test/l10n/arb_consistency_test.dart`。
-- [ ] **Step 7：提交**　`git add app/lib app/test && git commit -m "feat(remote): 遠端書庫搜尋鈕、輸入框與結果頁"`
+- [x] **Step 6：驗證**　測試通過；`flutter analyze`；`node tool/check_l10n_hardcoded_strings.js`；`flutter test test/l10n/arb_consistency_test.dart`。
+- [x] **Step 7：提交**　`git add app/lib app/test && git commit -m "feat(remote): 遠端書庫搜尋鈕、輸入框與結果頁"`
 
 ---
 
@@ -620,7 +620,7 @@ group('搜尋', () {
 - 取用：`OpdsFeed.searchDescriptionUrl`、`OpdsClient.fetchSearchTemplate()`、Task 3 的 fake 欄位、Task 4 的對話框流程。
 - 產出：Key `remote_catalog_search_progress`。
 
-- [ ] **Step 1：寫失敗測試**（放進 Task 4 的 `group('搜尋')`）
+- [x] **Step 1：寫失敗測試**（放進 Task 4 的 `group('搜尋')`）
 
 ```dart
 const osdUrl = 'http://192.168.1.100:8080/opds/osd';
@@ -783,8 +783,8 @@ for (final eink in [false, true]) {
 
 檔案頂端已 `import 'dart:async';`，不必新增。
 
-- [ ] **Step 2：跑測試確認失敗**　`flutter test test/screens/remote_catalog_screen_test.dart`
-- [ ] **Step 3：實作**
+- [x] **Step 2：跑測試確認失敗**　`flutter test test/screens/remote_catalog_screen_test.dart`
+- [x] **Step 3：實作**
 
 - 新 state：`String? _searchDescriptionUrl`、`bool _fetchingSearch`、`int _pageGeneration`。
 - 搜尋鈕顯示條件加上描述文件網址；抓取中 `onPressed: null`，非 E-Ink 時圖示換成 16×16 `CircularProgressIndicator`（帶上述 Key）。
@@ -793,8 +793,8 @@ for (final eink in [false, true]) {
 - `_loadMore()`：用 `??=` 只補原本沒有的宣告。
 - `_load()`：兩欄一起指定。
 
-- [ ] **Step 4：驗證**　測試通過；`flutter analyze`。
-- [ ] **Step 5：提交**　`git add app/lib app/test && git commit -m "feat(remote): 搜尋支援 OpenSearch 描述文件並處理過期回應"`
+- [x] **Step 4：驗證**　測試通過；`flutter analyze`。
+- [x] **Step 5：提交**　`git add app/lib app/test && git commit -m "feat(remote): 搜尋支援 OpenSearch 描述文件並處理過期回應"`
 
 ---
 
@@ -805,12 +805,12 @@ for (final eink in [false, true]) {
 - 新增：`docs/epics/epic-69-opds-search/issue-1-report.md`
 - 修改：同目錄 `issues.md`、`epic.md`，以及 `docs/epics.md`
 
-- [ ] **Step 1：更新指南**
+- [x] **Step 1：更新指南**
 
 md 該項改為：`- **搜尋**：較新版本的 elinkBook 支援向伺服器搜尋；進入站點後按右上角搜尋鈕輸入關鍵字，比對欄位由 OPDShelf 決定。資料夾分類仍適合用瀏覽方式找書。`
 html 該 FAQ 的問題改為「4. 怎麼在 elinkBook 搜尋遠端書庫？」，答案同上意思，沿用既有標籤結構。兩處都不寫版本號。
 
-- [ ] **Step 2：更新契約文件**
+- [x] **Step 2：更新契約文件**
 
 - 第 1.3 節欄位表加一列 `<feed>` 的 `<link rel="search">`（選用，詳見 1.6）。
 - 第 1.4 節第 4 點「不解析」清單移除 OpenSearch。
@@ -820,7 +820,7 @@ html 該 FAQ 的問題改為「4. 怎麼在 elinkBook 搜尋遠端書庫？」�
 - 第 5 節檢查清單 B 加一項「搜尋（選用）」。
 - 第 1.5 節留給 Issue 2，不動。
 
-- [ ] **Step 3：全套驗證**
+- [x] **Step 3：全套驗證**
 
 ```bash
 flutter analyze                              # No issues found!
@@ -830,15 +830,15 @@ node tool/check_integration_keys.js
 ```
 Windows 上若 `node` 指向沒有版本的 nvm，用 PowerShell 執行 `$env:PATH = "$env:PNPM_HOME;$env:PATH"` 改用 pnpm 內附的 Node。本機 `127.0.0.1` 連線偶爾會被重設，開本機伺服器的既有測試可能因此失敗；全套若有失敗，單獨重跑該檔確認，並如實記入報告。
 
-- [ ] **Step 4：對真實 OPDShelf 實測**
+- [x] **Step 4：對真實 OPDShelf 實測**
 
 依自架指南起一個 OPDShelf（需 Docker；放繁體中文檔名測試書）。
 1. `flutter run -d windows`，新增站點，搜尋繁體中文關鍵字、含空白關鍵字、查無結果關鍵字各一次，並下載一本搜尋到的書。
 2. `curl -i -u <帳號>:<密碼> http://<主機>:3000/opds/opensearch.xml`，記下 `Content-Type` 是否帶 `charset`（寫入報告），把回應內容原樣加成 `opensearch_description_parser_test.dart` 的一個案例（帳密與內網主機名換成假值），跑該測試。
 環境沒有 Docker 或起不來時，**停下來告訴使用者**，不可標成通過。
 
-- [ ] **Step 5：寫報告並更新狀態**
+- [x] **Step 5：寫報告並更新狀態**
 
 `issue-1-report.md` 記：各驗證指令結果、實測環境與步驟結果、未實測項目（Calibre、Calibre-Web、`allowInsecure` 分支、Android 實機等）。`issues.md` Issue 1 狀態改「完成（待 PR）」，`epic.md` 歷程補一條，`docs/epics.md` 備註改「Issue 1 已完成」。
 
-- [ ] **Step 6：提交**　`git add docs app/test && git status --short`（確認無 `reviews/`）`&& git commit -m "docs(epic-69): 更新搜尋說明與契約並記錄 Issue 1 驗證"`
+- [x] **Step 6：提交**　`git add docs app/test && git status --short`（確認無 `reviews/`）`&& git commit -m "docs(epic-69): 更新搜尋說明與契約並記錄 Issue 1 驗證"`

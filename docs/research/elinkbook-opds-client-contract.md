@@ -29,6 +29,7 @@
 | `<feed>` | `<link rel="next">` | 分頁選用 | 經 `Uri.resolve()` 轉為絕對 URL；若命中已造訪集合會被清為 `null` | `opds_feed_parser.dart:42`、`opds_http_client.dart:68-70` |
 | `<feed>` | `<link rel="previous">` 或 `rel="prev"` | 分頁選用 | 兩者皆支援；供 E-Ink 模式「上一頁」使用 | `opds_feed_parser.dart:43`、`remote_catalog_screen.dart:386-407` |
 | `<feed>` | `<link rel="subsection">` | 導覽選用 | 支援 Calibre 根目錄模式；標題取 `title` 屬性，缺則用本地化後備文字 | `opds_feed_parser.dart:46-52` |
+| `<feed>` | `<link rel="search">` | 搜尋選用 | 支援直接樣板與 OpenSearch 描述文件（詳見第 1.6 節） | `opds_feed_parser.dart:54-71` |
 | `<entry>` | `<id>` | **強烈必要** | 去重鍵 `remoteBookId` 第一來源（見第 4 節）；缺則退回 `<title>`，再缺則固定字串 `'未知書名'` | `opds_feed_parser.dart:20, 124` |
 | `<entry>` | `<title>` | 強烈建議 | 缺或空白時退回本地化「未知書名」／「未命名分類」 | `opds_feed_parser.dart:96, 118-119` |
 | `<entry>` | `<author><name>` | 選用 | 僅取**第一個** `<author>` 的第一個 `<name>`；其餘作者忽略，缺為 `null` | `opds_feed_parser.dart:120-121` |
@@ -47,13 +48,30 @@
    - 第二優先：`type` 屬性包含子字串 `kind=navigation`（相容 Calibre 無 `rel` 的分類條目）
    - 第三優先：第一個有 `href` 且 `rel`（缺省視為 `''`）不在黑名單 `{'self', 'alternate', 'search', 'http://opds-spec.org/image', 'http://opds-spec.org/image/thumbnail'}` 的 `<link>`。
    - **地雷**：若無 acquisition 的 `<entry>` 含有 `rel="start"`、`rel="up"`、`rel="http://opds-spec.org/crawlable"` 等其他 `rel` 且排在前面，沒有明確標記 `rel="subsection"` 或 `kind=navigation` 時會被第三階段誤選。
-4. **未實作的 OPDS 1.2 功能**：客戶端**不解析** OpenSearch（`rel="search"`）、Facets（`rel="http://opds-spec.org/facet"`）、`<summary>`/`<content>`、`<category>`、`<dc:language>`。
+4. **未實作的 OPDS 1.2 功能**：客戶端**不解析** Facets（`rel="http://opds-spec.org/facet"`）、`<summary>`/`<content>`、`<category>`、`<dc:language>`。
 
 ### 1.5 分頁與循環防護
 
 - `OpdsHttpClient` 維護每個 `RemoteCatalogScreen` 實例獨立的 `_visitedFeedUrls` 集合（`app/lib/remote/opds_http_client.dart:25, 52`；下鑽分類會 `createOpdsClient()` 建新實例，`app/lib/screens/remote_catalog_screen.dart:105, 234-248`）。
 - 若伺服器回傳的 `nextUrl` 已在 `_visitedFeedUrls` 中，`nextUrl` 會被靜默改為 `null`（`opds_http_client.dart:68-70`），服務端最後一頁不應發出指回第一頁或本頁的 `rel="next"`。
 - **已知客戶端邊界（E-Ink 離散換頁）**：E-Ink 模式透過 `_goToPage()` 支援 `prevUrl`／`nextUrl` 整頁換頁（`remote_catalog_screen.dart:199-232, 386-407`），但因 `prevUrl` 未過濾 `_visitedFeedUrls` 而 `nextUrl` 有過濾，使用者在 E-Ink 模式往回翻頁後，原本已造訪過的下一頁 URL 會被 `_visitedFeedUrls` 擋掉。服務端仍應固定提供標準 `rel="next"` 與 `rel="previous"`（或 `rel="prev"`）。
+
+### 1.6 搜尋宣告（`rel="search"` 與 OpenSearch 1.1）
+
+- **Feed 層 `<link rel="search">` 分類**（`type` 比對不分大小寫，`opds_feed_parser.dart:54-71`）：
+  - `type` 含 `application/opensearchdescription+xml`：視為 OpenSearch 描述文件連結（取第一個可解析者，相對本頁 `feedUri` 轉絕對 URL）。
+  - `type` 含 `application/atom+xml`，或省略 `type` 且 `href` 含 `{searchTerms}`／`{searchTerms?}`：視為直接樣板候選（取第一個可用樣板）。
+  - 其他明確型別（如 `text/html`）或空白 `href` 一律略過。
+  - 兩者並存時**直接樣板優先**；若直接樣板候選全部不可用，退回使用描述文件連結。
+- **OpenSearch 描述文件解析**（`opensearch_description_parser.dart`）：
+  - 按下搜尋時才發起請求（`OpdsHttpClient.fetchSearchTemplate`），不快取；回應以 `utf8.decode(response.bodyBytes, allowMalformed: true)` 解碼，避免未帶 `charset` 時退回 Latin-1。
+  - 元素比對使用 `namespace: '*'`（支援無前綴 `<Url>` 與帶前綴 `<os:Url>`）。
+  - 僅認 `type` 含 `application/atom+xml` 且 `method` 省略、空白或為 `GET`（不分大小寫）的 `<Url>`，取第一個可用樣板。
+- **可用樣板與展開規則**（`OpdsSearchTemplate`，`opds_types.dart`）：
+  - 樣板必須包含 `{searchTerms}` 或 `{searchTerms?}`（兩者皆代入關鍵字），且不可包含其他不帶 `?` 結尾的必填參數；其他帶 `?` 的選填參數（含命名空間前綴如 `{atom:author?}`）一律代入空字串。
+  - 關鍵字一律以 RFC 3986 percent-encoding 編碼（`Uri.encodeComponent`，**空白編碼為 `%20`** 而非 `+`，相容路徑段樣板如 `/opds/search/{searchTerms}`）。
+  - **先代入關鍵字，再以解析基準呼叫 `Uri.resolve()`**：直接樣板相對宣告它的 `feedUri`，描述文件內樣板相對描述文件 `descriptionUrl`。
+  - 描述文件網址與展開後的搜尋網址僅放行 `http`／`https`。
 
 ---
 
@@ -96,10 +114,11 @@
 ### 3.1 HTTP Basic Auth 行為
 
 - **唯一支援的認證方式**：HTTP Basic Auth（預先送出 / preemptive），`buildOpdsAuthHeaders()` 只要 `server.username?.trim()` 非空，就會計算 `Authorization: Basic ${base64Encode(utf8.encode('$username:${password ?? ''}'))}`（`app/lib/remote/opds_client.dart:21-26`）。
-- **三處請求行為完全一致**：
+- **四處請求行為完全一致**：
   1. **Feed 請求**（`OpdsHttpClient.fetchFeed`）：帶 `buildOpdsAuthHeaders()`（`opds_http_client.dart:56`）。
-  2. **書籍下載**（`OpdsHttpClient.downloadBook`）：帶 `buildOpdsAuthHeaders()`（`opds_http_client.dart:95`）。
-  3. **封面縮圖抓取**（`RemoteThumbnailCacheImpl` → `fetchThumbnailBytesOverHttp`）：由 `RemoteCatalogScreen._buildThumbnail()` 傳入 `buildOpdsAuthHeaders(widget.server, _password)`（`remote_catalog_screen.dart:476-481`、`app/lib/remote/remote_thumbnail_cache.dart:40-56`）。
+  2. **搜尋描述文件請求**（`OpdsHttpClient.fetchSearchTemplate`）：帶 `buildOpdsAuthHeaders()`（`opds_http_client.dart:97`）。
+  3. **書籍下載**（`OpdsHttpClient.downloadBook`）：帶 `buildOpdsAuthHeaders()`（`opds_http_client.dart:123`）。
+  4. **封面縮圖抓取**（`RemoteThumbnailCacheImpl` → `fetchThumbnailBytesOverHttp`）：由 `RemoteCatalogScreen._buildThumbnail()` 傳入 `buildOpdsAuthHeaders(widget.server, _password)`（`remote_catalog_screen.dart:476-481`、`app/lib/remote/remote_thumbnail_cache.dart:40-56`）。
 - **不支援的認證機制**：不支援 Digest Auth、Bearer/OAuth、Cookie Session 登入，也不處理 `401 WWW-Authenticate` 挑戰重試（`RemoteDownloadJob.isAuthFailure` 恆為 `false`，`app/lib/remote/remote_download_job.dart:134`）。
 - **匿名模式**：使用者未填帳號時**完全不送** `Authorization` header；若服務端允許匿名瀏覽但要求下載認證，客戶端無法在下載時另外提示登入。
 - **站點類型無差異**：`RemoteServerType`（`opds` / `calibreServer` / `calibreWeb`）在 v1 無任何協定行為差異（`app/lib/remote/remote_server_profile.dart:2-6`）。
@@ -120,6 +139,7 @@
 | 操作 | 呼叫方式 | 10 秒逾時實際涵蓋範圍 | 原始碼佐證 |
 |---|---|---|---|
 | **抓取 Feed** (`fetchFeed`) | `client.get(...).timeout(10s)` | 連線 + 重導向 + 回應標頭 + **完整 XML 主體下載** | `opds_http_client.dart:27, 55-57` |
+| **抓取搜尋描述文件** (`fetchSearchTemplate`) | `client.get(...).timeout(10s)` | 連線 + 重導向 + 回應標頭 + **完整描述文件主體下載** | `opds_http_client.dart:27, 96-98` |
 | **抓取縮圖** (`fetchThumbnailBytesOverHttp`) | `client.get(...).timeout(10s)` | 連線 + 重導向 + 回應標頭 + **完整縮圖位元組下載** | `remote_thumbnail_cache.dart:48` |
 | **下載書籍** (`downloadBook`) | `client.send(request).timeout(10s)`，隨後 `await for (chunk in streamedResponse.stream)` **無 `.timeout()`** | **僅涵蓋連線、重導向與收到回應標頭（TTFB）**；串流寫入磁碟階段**無逾時限制** | `opds_http_client.dart:27, 96, 119-127` |
 
@@ -132,7 +152,7 @@
 ### 3.4 TLS 憑證與連線測試
 
 - `baseUrl` 表單僅檢查 scheme 為 `http` 或 `https`（`app/lib/screens/remote_server_form_screen.dart:119-122`）。
-- 預設 `allowInsecure = false`（走系統 CA 憑證驗證）；使用者於站點設定開啟「允許不安全憑證」時，`createOpdsHttpClient()` 會在該單次 `HttpClient` 設定 `badCertificateCallback = (_, __, ___) => true`（`opds_client.dart:34-38`），Feed、下載與縮圖三處皆共用此設定。
+- 預設 `allowInsecure = false`（走系統 CA 憑證驗證）；使用者於站點設定開啟「允許不安全憑證」時，`createOpdsHttpClient()` 會在該單次 `HttpClient` 設定 `badCertificateCallback = (_, __, ___) => true`（`opds_client.dart:34-38`），Feed、搜尋描述文件、下載與縮圖四處皆共用此設定。
 - `testConnection()` 直接對 `server.baseUrl` 呼叫 `fetchFeed()`，僅在 HTTP 2xx 且 XML 解析無例外時回傳 `true`（`opds_http_client.dart:30-42`）。
 
 ---
@@ -191,6 +211,7 @@
 - [ ] **良構 XML**：所有屬性值（特別是 URL 中的 `&`）皆正確跳脫為 `&amp;`。
 - [ ] **導覽連結**：根層級分類用 `<link rel="subsection" href="..." title="..."/>`；條目層級分類的 `<entry>` 不含 acquisition link，且導覽 `<link>` 明確標記 `rel="subsection"` 或 `type="...;kind=navigation"`。
 - [ ] **分頁連結**：提供 `rel="next"` 與 `rel="previous"`（或 `rel="prev"`）；最後一頁不輸出 `rel="next"`，且不指回已造訪頁。
+- [ ] **搜尋（選用）**：於 `<feed>` 層提供 `<link rel="search">`（直接 Atom 樣板或 OpenSearch 描述文件）；樣板須含 `{searchTerms}`（或 `{searchTerms?}`）、無未定義必填參數、採 `GET`，且接受 `%20` 編碼的 UTF-8 關鍵字。
 
 ### C. URL、格式與縮圖
 - [ ] **絕對／站點根路徑**：所有 `href` 使用以 `/` 開頭的站點絕對路徑或完整絕對 URL，且路徑段已完成 RFC 3986 percent-encoding（特別是 `%`、`#`、空白與中文）。

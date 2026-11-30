@@ -13,6 +13,7 @@
 
 - **2026-11-30 Discovery**：`/grill-with-docs` 兩輪問答完成，決策見 `design.md`，工單見 `issues.md`。不立 ADR（決定日後容易改）。
 - **2026-11-30 文件審查修訂**：依審查報告（`reviews/review-epic-design-issues.md`）補齊樣板可用條件與編碼規則、解析基準與介面約定、描述文件抓取期間的畫面狀態、分頁循環防護的位置與對應測試層。本 Epic 不另寫 `spec.md`。
+- **2026-11-30 Issue 1 完成**：完成 OPDS 直接樣板與 OpenSearch 描述文件搜尋、輸入對話框與結果頁、四語系 l10n、指南與契約更新，並以真實 OPDShelf 站點驗證搜尋與下載（見 `issue-1-report.md`）。
 
 ## 下一步
 

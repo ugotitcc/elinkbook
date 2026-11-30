@@ -51,4 +51,25 @@ void main() {
   test('非良構 XML 丟例外', () {
     expect(() => parseOpenSearchDescription('<OpenSearchDescription>', osdUri), throwsException);
   });
+
+  test('真實 OPDShelf /opds/opensearch.xml 回應樣本（主機名已匿名化）', () {
+    const sample = '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">\n'
+        '  <ShortName>OPDShelf</ShortName>\n'
+        '  <Description>Search the OPDShelf library</Description>\n'
+        '  <InputEncoding>UTF-8</InputEncoding>\n'
+        '  <OutputEncoding>UTF-8</OutputEncoding>\n'
+        '  <Url type="application/atom+xml;profile=opds-catalog;kind=acquisition" '
+        'template="https://opds.example.com/opds/search?q={searchTerms}"/>\n'
+        '</OpenSearchDescription>';
+    final t = parseOpenSearchDescription(
+      sample,
+      Uri.parse('https://opds.example.com/opds/opensearch.xml'),
+    );
+    expect(t.template, 'https://opds.example.com/opds/search?q={searchTerms}');
+    expect(
+      t.expand('紅樓 夢').toString(),
+      'https://opds.example.com/opds/search?q=%E7%B4%85%E6%A8%93%20%E5%A4%A2',
+    );
+  });
 }
