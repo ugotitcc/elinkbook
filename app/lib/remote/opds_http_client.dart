@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -5,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'opds_client.dart';
 import 'opds_feed_parser.dart';
 import 'opds_types.dart';
+import 'opensearch_description_parser.dart';
 import 'remote_server_profile.dart';
 
 /// [OpdsClient] 的真實 HTTP 實作（epic-30-calibre-remote-library
@@ -74,7 +76,37 @@ class OpdsHttpClient implements OpdsClient {
         prevUrl: parsed.prevUrl,
         navigationLinks: parsed.navigationLinks,
         entries: parsed.entries,
+        searchTemplate: parsed.searchTemplate,
+        searchDescriptionUrl: parsed.searchDescriptionUrl,
       );
+    } finally {
+      client.close();
+    }
+  }
+
+  @override
+  Future<OpdsSearchTemplate> fetchSearchTemplate(
+    RemoteServerProfile server, {
+    String? password,
+    required String descriptionUrl,
+  }) async {
+    final uri = Uri.parse(descriptionUrl);
+    if (uri.scheme != 'http' && uri.scheme != 'https') {
+      throw FormatException('搜尋描述文件網址必須為 http 或 https', descriptionUrl);
+    }
+    final client = createOpdsHttpClient(server);
+    try {
+      final response = await client
+          .get(uri, headers: buildOpdsAuthHeaders(server, password))
+          .timeout(_timeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw HttpException(
+          'OPDS 搜尋描述文件回應 ${response.statusCode}',
+          uri: uri,
+        );
+      }
+      final body = utf8.decode(response.bodyBytes, allowMalformed: true);
+      return parseOpenSearchDescription(body, uri);
     } finally {
       client.close();
     }

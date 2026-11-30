@@ -58,7 +58,8 @@ abstract class OpdsClient {
   /// [feedUrl] 為 `null` 時載入 [server.baseUrl]（站點根目錄）；非 `null`
   /// 時載入指定的分類/分頁 Feed（通常來自前一次呼叫回傳的
   /// [OpdsFeed.nextUrl]/[OpdsNavigationLink.href]）。回傳的
-  /// [OpdsFeed] 內所有 URL 皆保證為絕對路徑。
+  /// [OpdsFeed] 內除 [OpdsFeed.searchTemplate]（保留原始樣板，展開時再解析）
+  /// 外，所有 URL 皆保證為絕對路徑。
   ///
   /// [fallbackTitles] 為來源缺 `<title>` 時的後備標題，必填、由畫面層依介面語言傳入
   /// （epic-45-interface-i18n Issue 10）。
@@ -67,6 +68,15 @@ abstract class OpdsClient {
     String? password,
     String? feedUrl,
     required OpdsFallbackTitles fallbackTitles,
+  });
+
+  /// 抓取並解析 [descriptionUrl] 指向的 OpenSearch 描述文件，回傳第一個
+  /// 可用的 Atom 搜尋樣板。網址非 `http`/`https`、網路／HTTP 錯誤、XML 非良構
+  /// 或找不到可用樣板時皆拋出例外。
+  Future<OpdsSearchTemplate> fetchSearchTemplate(
+    RemoteServerProfile server, {
+    String? password,
+    required String descriptionUrl,
   });
 
   /// 下載 [acquisition] 指定的檔案到 [destinationPath]。[onProgress] 於

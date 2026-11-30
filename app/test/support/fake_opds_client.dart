@@ -11,8 +11,10 @@ class FakeOpdsClient implements OpdsClient {
   FakeOpdsClient({
     this.testConnectionResult = true,
     Map<String, OpdsFeed> feeds = const {},
+    Map<String, OpdsSearchTemplate> searchTemplates = const {},
     this.downloadError,
-  }) : _feeds = Map.of(feeds);
+  })  : _feeds = Map.of(feeds),
+        _searchTemplates = Map.of(searchTemplates);
 
   /// [testConnection] 的固定回傳值，測試可依情境覆寫為 `false` 模擬
   /// 連線失敗。
@@ -21,6 +23,15 @@ class FakeOpdsClient implements OpdsClient {
   /// key 為 `fetchFeed` 的 `feedUrl` 參數（`null` 代表根目錄，以
   /// `server.baseUrl` 為 key）。
   final Map<String, OpdsFeed> _feeds;
+
+  /// key 為 OpenSearch 描述文件網址。
+  final Map<String, OpdsSearchTemplate> _searchTemplates;
+
+  /// 非 `null` 時 [fetchSearchTemplate] 拋出這個例外。
+  Object? searchTemplateError;
+
+  /// 非 `null` 時 [fetchSearchTemplate] 等待此 completer 完成再繼續。
+  Completer<void>? searchTemplatePendingCompleter;
 
   /// 非 `null` 時 [downloadBook] 拋出這個例外，模擬下載失敗。
   Object? downloadError;
@@ -40,6 +51,7 @@ class FakeOpdsClient implements OpdsClient {
   // 與 fetchFeedCalls 同索引對應，供測試驗證畫面層是否依介面語言傳入後備標題
   // （epic-45-interface-i18n Issue 10）。
   final List<OpdsFallbackTitles> fetchFeedFallbackTitles = [];
+  final List<String> fetchSearchTemplateCalls = [];
   final List<String> downloadBookCalls = [];
   // 〔審查 review-plan-issue-6.md Finding 2 採納〕與 downloadBookCalls
   // 同索引對應，供 remote_book_downloader_test.dart 驗證
@@ -70,6 +82,25 @@ class FakeOpdsClient implements OpdsClient {
       throw StateError('FakeOpdsClient: 沒有預先設定 $key 的 OpdsFeed');
     }
     return feed;
+  }
+
+  @override
+  Future<OpdsSearchTemplate> fetchSearchTemplate(
+    RemoteServerProfile server, {
+    String? password,
+    required String descriptionUrl,
+  }) async {
+    fetchSearchTemplateCalls.add(descriptionUrl);
+    final completer = searchTemplatePendingCompleter;
+    if (completer != null) {
+      await completer.future;
+    }
+    if (searchTemplateError != null) throw searchTemplateError!;
+    final template = _searchTemplates[descriptionUrl];
+    if (template == null) {
+      throw StateError('FakeOpdsClient: 沒有預先設定 $descriptionUrl 的 OpdsSearchTemplate');
+    }
+    return template;
   }
 
   @override
