@@ -354,4 +354,106 @@ void main() {
     expect(feed.entries, isEmpty);
     expect(feed.navigationLinks, isEmpty);
   });
+
+  group('rel="search"', () {
+    OpdsFeed parseLinks(String links) => parser.parse(
+          '<feed xmlns="http://www.w3.org/2005/Atom"><title>t</title>$links</feed>',
+          feedUri,
+          fallbackTitles: _zhFallback,
+        );
+    const osd =
+        '<link rel="search" type="application/opensearchdescription+xml" href="/opds/osd"/>';
+    String direct(String href, [String? type = 'application/atom+xml']) =>
+        '<link rel="search" ${type == null ? '' : 'type="$type"'} href="$href"/>';
+
+    test('直接樣板保留原樣，基準為本頁 feed 網址', () {
+      final feed = parseLinks(direct('search?q={searchTerms}'));
+      expect(feed.searchTemplate, OpdsSearchTemplate('search?q={searchTerms}', feedUri));
+      expect(feed.searchDescriptionUrl, isNull);
+    });
+
+    test('描述文件連結轉絕對網址', () {
+      final feed = parseLinks(osd);
+      expect(feed.searchDescriptionUrl, 'http://192.168.1.100:8080/opds/osd');
+      expect(feed.searchTemplate, isNull);
+    });
+
+    test('兩者並存時都保留（畫面層優先用直接樣板）', () {
+      final feed = parseLinks(osd + direct('/s?q={searchTerms}'));
+      expect(feed.searchTemplate?.template, '/s?q={searchTerms}');
+      expect(feed.searchDescriptionUrl, isNotNull);
+    });
+
+    test('沒有宣告時兩欄皆 null', () {
+      final feed = parseLinks('');
+      expect(feed.searchTemplate, isNull);
+      expect(feed.searchDescriptionUrl, isNull);
+    });
+
+    test('text/html 略過', () {
+      expect(parseLinks(direct('/s?q={searchTerms}', 'text/html')).searchTemplate, isNull);
+    });
+
+    test('省略 type 但含佔位符者接受', () {
+      expect(
+        parseLinks(direct('/opds/search/{searchTerms}?library_id=Lib', null)).searchTemplate,
+        isNotNull,
+      );
+    });
+
+    test('type 大小寫不拘', () {
+      expect(
+        parseLinks(direct('/s?q={searchTerms}', 'Application/Atom+XML')).searchTemplate,
+        isNotNull,
+      );
+    });
+
+    test('取第一個可用的樣板，而非第一個候選', () {
+      final feed = parseLinks(
+        direct('/no-placeholder') +
+            direct('/a?q={searchTerms}') +
+            direct('/b?q={searchTerms}'),
+      );
+      expect(feed.searchTemplate?.template, '/a?q={searchTerms}');
+    });
+
+    test('直接樣板全部不可用時仍保留描述文件連結', () {
+      final feed = parseLinks(direct('/s') + osd);
+      expect(feed.searchTemplate, isNull);
+      expect(feed.searchDescriptionUrl, isNotNull);
+    });
+
+    test('描述文件 href 無法解析時略過，整頁 feed 不失敗', () {
+      final feed = parseLinks(
+        '<link rel="search" type="application/opensearchdescription+xml" href="http://[bad"/>',
+      );
+      expect(feed.title, 't');
+      expect(feed.searchDescriptionUrl, isNull);
+    });
+
+    for (final href in ['', '   ']) {
+      test('空白 href「$href」略過，不誤解析成 feed 自身網址', () {
+        final feed = parseLinks(
+          '<link rel="search" type="application/opensearchdescription+xml" href="$href"/>'
+          '${direct(href)}',
+        );
+        expect(feed.searchDescriptionUrl, isNull);
+        expect(feed.searchTemplate, isNull);
+      });
+    }
+
+    test('描述文件連結的 type 大小寫不拘', () {
+      final feed = parseLinks(
+        '<link rel="search" type="Application/OpenSearchDescription+XML" href="/osd"/>',
+      );
+      expect(feed.searchDescriptionUrl, isNotNull);
+    });
+
+    test('rel="search" 不被當成導覽連結', () {
+      final feed = parseLinks(
+        '<entry><title>e</title>${direct('/s?q={searchTerms}')}</entry>',
+      );
+      expect(feed.navigationLinks, isEmpty);
+    });
+  });
 }

@@ -6,10 +6,11 @@ import 'opds_types.dart';
 
 /// 純 Dart、無網路依賴的 OPDS Atom XML 解析器（epic-30-calibre-remote-library
 /// Issue 1，spec.md「OPDS 瀏覽與下載：OpdsClient」）。所有 `href`
-/// （Acquisition／縮圖／導覽／分頁）皆以 [feedUri] 為基準呼叫
+/// （Acquisition／縮圖／導覽／分頁／搜尋描述文件）皆以 [feedUri] 為基準呼叫
 /// `Uri.resolve()` 轉為絕對 URL，`review-spec.md` Important #1 已核實
 /// 採納——標準 OPDS Feed 的 `href` 常為相對路徑，呼叫端拿到的 [OpdsFeed]
-/// 保證不含相對路徑，不需要也不應該自行處理。
+/// 除 [OpdsFeed.searchTemplate] 外保證不含相對路徑；`searchTemplate` 保留
+/// 原始樣板（含大括號），由 [OpdsSearchTemplate.expand] 展開時再解析。
 ///
 /// 解析失敗容錯：缺失 `<title>` 時退回呼叫端傳入的 [OpdsFallbackTitles]（依介面語言），
 /// 缺失作者時 `author` 為 `null`，格式不規範的欄位跳過不拋例外——維持
@@ -34,6 +35,8 @@ class OpdsFeedParser {
 
     String? nextUrl;
     String? prevUrl;
+    OpdsSearchTemplate? searchTemplate;
+    String? searchDescriptionUrl;
     final navigationLinks = <OpdsNavigationLink>[];
     for (final link in feed.findElements('link')) {
       final rel = link.getAttribute('rel');
@@ -49,6 +52,24 @@ class OpdsFeedParser {
           title: title,
           href: _resolve(feedUri, href),
         ));
+      }
+      if (rel == 'search') {
+        final trimmedHref = href.trim();
+        if (trimmedHref.isEmpty) continue;
+        final lowerType = (link.getAttribute('type') ?? '').trim().toLowerCase();
+        if (lowerType.contains('application/opensearchdescription+xml')) {
+          if (searchDescriptionUrl == null) {
+            try {
+              searchDescriptionUrl = _resolve(feedUri, trimmedHref);
+            } on FormatException {
+              // 描述文件 href 無法解析時略過，不中斷整頁 feed 解析。
+            }
+          }
+        } else if (lowerType.isEmpty || lowerType.contains('application/atom+xml')) {
+          if (searchTemplate == null && OpdsSearchTemplate.isUsable(trimmedHref)) {
+            searchTemplate = OpdsSearchTemplate(trimmedHref, feedUri);
+          }
+        }
       }
     }
 
@@ -105,6 +126,8 @@ class OpdsFeedParser {
       prevUrl: prevUrl,
       navigationLinks: navigationLinks,
       entries: entries,
+      searchTemplate: searchTemplate,
+      searchDescriptionUrl: searchDescriptionUrl,
     );
   }
 
