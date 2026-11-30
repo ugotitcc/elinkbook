@@ -438,7 +438,11 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
                     )
                   : const Icon(Icons.search),
               tooltip: l10n.remoteCatalogSearchAction,
-              onPressed: _fetchingSearch ? null : _onSearchPressed,
+              // E-Ink 整頁換頁進行中也停用：此時留在畫面上的是舊頁的搜尋
+              // 宣告，讓它發出請求會在換頁完成後仍彈出輸入框。
+              onPressed: _fetchingSearch || (widget.isEinkMode && _loadingMore)
+                  ? null
+                  : _onSearchPressed,
             ),
           IconButton(
             key: const Key('remote_catalog_download_button'),

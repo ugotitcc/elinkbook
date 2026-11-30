@@ -33,6 +33,9 @@ class FakeOpdsClient implements OpdsClient {
   /// 非 `null` 時 [fetchSearchTemplate] 等待此 completer 完成再繼續。
   Completer<void>? searchTemplatePendingCompleter;
 
+  /// 非 `null` 時 [fetchFeed] 等待此 completer 完成再回應，模擬換頁請求進行中。
+  Completer<void>? fetchFeedPendingCompleter;
+
   /// 非 `null` 時 [downloadBook] 拋出這個例外，模擬下載失敗。
   Object? downloadError;
 
@@ -76,6 +79,10 @@ class FakeOpdsClient implements OpdsClient {
   }) async {
     fetchFeedCalls.add(feedUrl);
     fetchFeedFallbackTitles.add(fallbackTitles);
+    final completer = fetchFeedPendingCompleter;
+    if (completer != null) {
+      await completer.future;
+    }
     final key = feedUrl ?? server.baseUrl;
     final feed = _feeds[key];
     if (feed == null) {

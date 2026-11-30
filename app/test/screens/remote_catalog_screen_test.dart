@@ -1755,5 +1755,64 @@ void main() {
         expect(searchButton, eink ? findsNothing : findsOneWidget);
       });
     }
+
+    // 換頁請求進行中，畫面上仍是舊頁的搜尋宣告；E-Ink 整頁替換時不可讓使用者
+    // 以舊宣告發出請求（回應到達時頁面已換掉，卻仍會彈出輸入框）。
+    for (final fails in [false, true]) {
+      testWidgets('E-Ink 換頁進行中搜尋鈕停用（換頁失敗=$fails）', (tester) async {
+        const page2 = 'http://192.168.1.100:8080/opds/p2';
+        final paging = Completer<void>();
+        final opds = FakeOpdsClient(
+          feeds: {
+            server.baseUrl: const OpdsFeed(
+              title: '根',
+              searchDescriptionUrl: osdUrl,
+              nextUrl: page2,
+            ),
+            // 換頁失敗情境：不提供第 2 頁，假 client 會丟例外
+            if (!fails)
+              page2: const OpdsFeed(title: 'p2', searchDescriptionUrl: osdUrl),
+          },
+          searchTemplates: {osdUrl: template},
+        );
+        VoidCallback? onPressed() =>
+            tester.widget<IconButton>(searchButton).onPressed;
+        await pumpScreen(tester, opdsClient: opds, isEinkMode: true);
+        opds.fetchFeedPendingCompleter = paging;
+        await tester.tap(
+          find.byKey(const Key('remote_catalog_eink_next_page_button')),
+        );
+        await tester.pump();
+        expect(onPressed(), isNull);
+        await tester.tap(searchButton, warnIfMissed: false);
+        await tester.pump();
+        expect(opds.fetchSearchTemplateCalls, isEmpty);
+
+        paging.complete();
+        await tester.pumpAndSettle();
+        expect(field, findsNothing);
+        expect(onPressed(), isNotNull);
+      });
+    }
+
+    testWidgets('一般模式「載入更多」進行中仍可搜尋', (tester) async {
+      const page2 = 'http://192.168.1.100:8080/opds/p2';
+      final paging = Completer<void>();
+      final opds = FakeOpdsClient(feeds: {
+        server.baseUrl: OpdsFeed(
+          title: '根',
+          searchTemplate: template,
+          nextUrl: page2,
+        ),
+        page2: const OpdsFeed(title: 'p2'),
+      });
+      await pumpScreen(tester, opdsClient: opds);
+      opds.fetchFeedPendingCompleter = paging;
+      await tester.tap(find.byKey(const Key('remote_catalog_load_more_button')));
+      await tester.pump();
+      expect(tester.widget<IconButton>(searchButton).onPressed, isNotNull);
+      paging.complete();
+      await tester.pumpAndSettle();
+    });
   });
 }
