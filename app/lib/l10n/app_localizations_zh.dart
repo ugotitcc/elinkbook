@@ -1883,6 +1883,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteCatalogDuplicateDialogConfirmButton => '仍要建立';
 
   @override
+  String get remoteCatalogSearchAction => '搜尋';
+
+  @override
+  String get remoteCatalogSearchDialogTitle => '搜尋遠端書庫';
+
+  @override
+  String get remoteCatalogSearchFieldHint => '輸入關鍵字';
+
+  @override
+  String get remoteCatalogSearchFailedMessage => '無法使用搜尋，請檢查網路連線或站點設定';
+
+  @override
+  String remoteCatalogSearchEmptyMessage(String query) {
+    return '找不到符合「$query」的書籍';
+  }
+
+  @override
   String get wifiTransferLeaveConfirmTitle => '目前尚有檔案正在傳輸';
 
   @override
@@ -4734,6 +4751,23 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get remoteCatalogDuplicateDialogConfirmButton => '仍要建立';
 
   @override
+  String get remoteCatalogSearchAction => '搜索';
+
+  @override
+  String get remoteCatalogSearchDialogTitle => '搜索远端书库';
+
+  @override
+  String get remoteCatalogSearchFieldHint => '输入关键字';
+
+  @override
+  String get remoteCatalogSearchFailedMessage => '无法使用搜索，请检查网络连接或站点设置';
+
+  @override
+  String remoteCatalogSearchEmptyMessage(String query) {
+    return '找不到符合「$query」的书籍';
+  }
+
+  @override
   String get wifiTransferLeaveConfirmTitle => '目前尚有档案正在传输';
 
   @override
@@ -7583,6 +7617,23 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get remoteCatalogDuplicateDialogConfirmButton => '仍要建立';
+
+  @override
+  String get remoteCatalogSearchAction => '搜尋';
+
+  @override
+  String get remoteCatalogSearchDialogTitle => '搜尋遠端書庫';
+
+  @override
+  String get remoteCatalogSearchFieldHint => '輸入關鍵字';
+
+  @override
+  String get remoteCatalogSearchFailedMessage => '無法使用搜尋，請檢查網路連線或站點設定';
+
+  @override
+  String remoteCatalogSearchEmptyMessage(String query) {
+    return '找不到符合「$query」的書籍';
+  }
 
   @override
   String get wifiTransferLeaveConfirmTitle => '目前尚有檔案正在傳輸';

@@ -2,13 +2,17 @@ import '../library/models/library_enums.dart';
 
 /// OPDS 目錄一頁的解析結果（epic-30-calibre-remote-library Issue 1，
 /// spec.md「OPDS 瀏覽與下載：OpdsClient」）。[nextUrl]/[prevUrl] 若非
-/// `null` 保證為絕對 URL（[OpdsFeedParser] 已用 `Uri.resolve()` 正規化）。
+/// `null` 保證為絕對 URL（[OpdsFeedParser] 已用 `Uri.resolve()` 正規化）；
+/// [searchTemplate] 保留原始樣板（可能是相對路徑、含大括號），由
+/// [OpdsSearchTemplate.expand] 展開時才解析。
 class OpdsFeed {
   final String title;
   final String? nextUrl;
   final String? prevUrl;
   final List<OpdsNavigationLink> navigationLinks;
   final List<OpdsEntry> entries;
+  final OpdsSearchTemplate? searchTemplate;
+  final String? searchDescriptionUrl;
 
   const OpdsFeed({
     required this.title,
@@ -16,6 +20,8 @@ class OpdsFeed {
     this.prevUrl,
     this.navigationLinks = const [],
     this.entries = const [],
+    this.searchTemplate,
+    this.searchDescriptionUrl,
   });
 
   @override
@@ -27,7 +33,9 @@ class OpdsFeed {
           nextUrl == other.nextUrl &&
           prevUrl == other.prevUrl &&
           _listEquals(navigationLinks, other.navigationLinks) &&
-          _listEquals(entries, other.entries);
+          _listEquals(entries, other.entries) &&
+          searchTemplate == other.searchTemplate &&
+          searchDescriptionUrl == other.searchDescriptionUrl;
 
   @override
   int get hashCode => Object.hash(
@@ -36,7 +44,67 @@ class OpdsFeed {
         prevUrl,
         Object.hashAll(navigationLinks),
         Object.hashAll(entries),
+        searchTemplate,
+        searchDescriptionUrl,
       );
+}
+
+/// OPDS／OpenSearch 搜尋網址樣板與其解析基準。
+///
+/// [template] 保留原始樣板字串（可能為相對路徑且含 `{searchTerms}` 等大括號），
+/// 由 [expand] 先代入編碼後的關鍵字，再以 [baseUri] 解析為絕對網址。
+class OpdsSearchTemplate {
+  static final RegExp _placeholderPattern = RegExp(r'\{([^{}]*)\}');
+
+  final String template;
+  final Uri baseUri;
+
+  const OpdsSearchTemplate(this.template, this.baseUri);
+
+  /// 檢查樣板是否可用：須含 `{searchTerms}` 或 `{searchTerms?}`，且不得有其他必填參數。
+  static bool isUsable(String template) {
+    var hasSearchTerms = false;
+    for (final match in _placeholderPattern.allMatches(template)) {
+      final raw = match.group(1)!;
+      final isOptional = raw.endsWith('?');
+      final name = isOptional ? raw.substring(0, raw.length - 1) : raw;
+      if (name == 'searchTerms') {
+        hasSearchTerms = true;
+      } else if (!isOptional) {
+        return false;
+      }
+    }
+    return hasSearchTerms;
+  }
+
+  /// 代入關鍵字並以 [baseUri] 解析為絕對搜尋網址。
+  ///
+  /// 呼叫端須保證樣板已通過 [isUsable]。若結果無法解析或非 `http`/`https`，
+  /// 拋出 [FormatException]。
+  Uri expand(String keyword) {
+    final encoded = Uri.encodeComponent(keyword);
+    final substituted = template.replaceAllMapped(_placeholderPattern, (match) {
+      final raw = match.group(1)!;
+      final name = raw.endsWith('?') ? raw.substring(0, raw.length - 1) : raw;
+      return name == 'searchTerms' ? encoded : '';
+    });
+    final resolved = baseUri.resolve(substituted);
+    if (resolved.scheme != 'http' && resolved.scheme != 'https') {
+      throw FormatException('搜尋網址必須為 http 或 https', resolved.toString());
+    }
+    return resolved;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OpdsSearchTemplate &&
+          runtimeType == other.runtimeType &&
+          template == other.template &&
+          baseUri == other.baseUri;
+
+  @override
+  int get hashCode => Object.hash(template, baseUri);
 }
 
 /// 分類下鑽節點（例如依作者/系列/標籤），對應 OPDS Feed 內

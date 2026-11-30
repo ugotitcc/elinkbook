@@ -3395,6 +3395,36 @@ abstract class AppLocalizations {
   /// **'仍要建立'**
   String get remoteCatalogDuplicateDialogConfirmButton;
 
+  /// 遠端書庫 AppBar 搜尋按鈕 tooltip 與輸入對話框送出按鈕文字
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'搜尋'**
+  String get remoteCatalogSearchAction;
+
+  /// 遠端書庫搜尋輸入對話框標題
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'搜尋遠端書庫'**
+  String get remoteCatalogSearchDialogTitle;
+
+  /// 遠端書庫搜尋關鍵字輸入框提示文字
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'輸入關鍵字'**
+  String get remoteCatalogSearchFieldHint;
+
+  /// 抓取搜尋描述文件或展開搜尋網址失敗時的 SnackBar 提示
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'無法使用搜尋，請檢查網路連線或站點設定'**
+  String get remoteCatalogSearchFailedMessage;
+
+  /// 遠端書庫搜尋結果完全為空時的提示文字
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'找不到符合「{query}」的書籍'**
+  String remoteCatalogSearchEmptyMessage(String query);
+
   /// 離開畫面前的傳輸中示警對話框標題
   ///
   /// In zh_TW, this message translates to:

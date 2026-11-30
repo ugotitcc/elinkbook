@@ -128,7 +128,7 @@ elinkBook 原生支援管理多個「遠端書庫站點」，你可以保留原�
 - **封面圖片大小（非阻斷）**：OPDShelf 在 Atom `<entry>` 中將原圖連結（`/cover/`）排在縮圖連結（`/thumb/`）之前，而 elinkBook 目前取第一個命中的圖片連結，因此會載入 `/cover/`。PDF 封面由 `pdftoppm` 轉為 JPEG 並快取在 `DATA_DIR/cache/covers/`，顯示完全正常，僅首次載入大量高解析度封面時流量會略大於 320×480 縮圖。
 - **大型 PDF 下載與逾時**：elinkBook 下載書籍時僅對回應標頭（TTFB）設 10 秒逾時，串流寫入磁碟階段沒有逾時限制；數百 MB 的 PDF 皆可穩定下載並顯示進度條。
 - **雲端紀錄重新下載與搬移檔案**：OPDShelf 以檔案相對於 `BOOKS_DIR` 的路徑作為 `<id>` 與 `/download/` 網址。只要檔案不搬移／改名，移除本機檔後的「僅雲端紀錄」書籍日後重新下載都會穩定成功；若搬移或改名了伺服器上的 PDF，原雲端紀錄會失效，需重新從遠端書庫下載。
-- **無搜尋功能**：elinkBook 目前尚未實作 OPDS `rel="search"`，因此建議在伺服器端透過有意義的多層資料夾分類來整理 PDF，搭配 OPDShelf 的 **Folders** 與 **Recently added** 視圖使用體驗最佳。
+- **搜尋**：較新版本的 elinkBook 支援向伺服器搜尋；進入站點後按右上角搜尋鈕輸入關鍵字，比對欄位由 OPDShelf 決定。資料夾分類仍適合用瀏覽方式找書。
 - **版本更新**：
   ```bash
   docker compose pull && docker compose up -d

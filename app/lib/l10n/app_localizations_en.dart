@@ -1957,6 +1957,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remoteCatalogDuplicateDialogConfirmButton => 'Create Anyway';
 
   @override
+  String get remoteCatalogSearchAction => 'Search';
+
+  @override
+  String get remoteCatalogSearchDialogTitle => 'Search Remote Library';
+
+  @override
+  String get remoteCatalogSearchFieldHint => 'Enter keywords';
+
+  @override
+  String get remoteCatalogSearchFailedMessage =>
+      'Search is unavailable. Check your network connection or site settings.';
+
+  @override
+  String remoteCatalogSearchEmptyMessage(String query) {
+    return 'No books match \"$query\"';
+  }
+
+  @override
   String get wifiTransferLeaveConfirmTitle => 'Files are still transferring';
 
   @override

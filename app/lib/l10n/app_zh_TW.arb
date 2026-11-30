@@ -2502,6 +2502,31 @@
   "@remoteCatalogDuplicateDialogConfirmButton": {
     "description": "重複匯入確認彈窗的確認按鈕文字"
   },
+  "remoteCatalogSearchAction": "搜尋",
+  "@remoteCatalogSearchAction": {
+    "description": "遠端書庫 AppBar 搜尋按鈕 tooltip 與輸入對話框送出按鈕文字"
+  },
+  "remoteCatalogSearchDialogTitle": "搜尋遠端書庫",
+  "@remoteCatalogSearchDialogTitle": {
+    "description": "遠端書庫搜尋輸入對話框標題"
+  },
+  "remoteCatalogSearchFieldHint": "輸入關鍵字",
+  "@remoteCatalogSearchFieldHint": {
+    "description": "遠端書庫搜尋關鍵字輸入框提示文字"
+  },
+  "remoteCatalogSearchFailedMessage": "無法使用搜尋，請檢查網路連線或站點設定",
+  "@remoteCatalogSearchFailedMessage": {
+    "description": "抓取搜尋描述文件或展開搜尋網址失敗時的 SnackBar 提示"
+  },
+  "remoteCatalogSearchEmptyMessage": "找不到符合「{query}」的書籍",
+  "@remoteCatalogSearchEmptyMessage": {
+    "description": "遠端書庫搜尋結果完全為空時的提示文字",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
   "wifiTransferLeaveConfirmTitle": "目前尚有檔案正在傳輸",
   "@wifiTransferLeaveConfirmTitle": {
     "description": "離開畫面前的傳輸中示警對話框標題"

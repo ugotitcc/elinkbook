@@ -77,6 +77,7 @@
 | 67 | `epic-66-windows-port` Windows 版移植（功能對等，例外：雲端匯入待 Issue 31、音量鍵／E-Ink／方向鎖定隱藏） | 🟡 開發中 (Active) | Issue 32 已完成 |
 | 68 | `epic-67-book-update-detection` 書籍更新版偵測與取代（出版社更新檔匯入時判定同一本，可取代並保留註記） | 🟢 已歸檔 (Archived) | 已完成，已歸檔 |
 | 69 | `epic-68-heading-font` 標題字型：書籍可分別選定主字型（內文）與標題字型 | 🟢 已歸檔 (Archived) | 已完成，已歸檔 |
+| 70 | `epic-69-opds-search` 遠端書庫搜尋（OPDS `rel="search"`／OpenSearch），含 E-Ink 換頁缺陷修正 | 🟡 開發中 (Active) | Issue 1 已完成 |
 
 **狀態燈號定義**：
 - ⚪ **未開始 (Backlog)**：已被規劃但尚未啟動。無實際目錄。

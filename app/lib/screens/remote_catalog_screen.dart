@@ -14,6 +14,7 @@ import '../remote/remote_server_profile.dart';
 import '../remote/remote_server_repository.dart';
 import '../library/widgets/book_cover.dart';
 import 'format_selection_dialog.dart';
+import 'remote_search_dialog.dart';
 
 /// OPDS 目錄瀏覽畫面（epic-30-calibre-remote-library Issue 2，
 /// spec.md「UI 落地位置」）：依 [OpdsFeed.navigationLinks] 分類下鑽（點擊
@@ -44,8 +45,11 @@ class RemoteCatalogScreen extends StatefulWidget {
   /// 的分類/分頁 Feed（點擊 [OpdsNavigationLink] 下鑽時使用）。
   final String? feedUrl;
 
-  /// AppBar 標題，`null` 時使用 [server.name]（根目錄畫面）。
+  /// AppBar 標題，`null` 時退回 [searchQuery] 或 [server.name]（根目錄畫面）。
   final String? title;
+
+  /// 非 `null` 代表本畫面為遠端書庫搜尋結果頁，值為 trim 後的搜尋關鍵字。
+  final String? searchQuery;
 
   /// E-Ink 模式（epic-30-calibre-remote-library Issue 5，design.md
   /// 「E-Ink 與後續優化」）：`true` 時把連續捲動「載入更多」換成離散
@@ -69,6 +73,7 @@ class RemoteCatalogScreen extends StatefulWidget {
     required this.downloadQueueController,
     this.feedUrl,
     this.title,
+    this.searchQuery,
     this.isEinkMode = false,
   });
 
@@ -84,6 +89,10 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
   final List<OpdsEntry> _entries = [];
   String? _nextUrl;
   String? _prevUrl;
+  OpdsSearchTemplate? _searchTemplate;
+  String? _searchDescriptionUrl;
+  bool _fetchingSearch = false;
+  int _pageGeneration = 0;
   bool _loadingMore = false;
   // 〔審查 review-plan-issue-5.md Minor 採納〕ListView 沒有替換 Key，
   // Element／ScrollableState 在 _goToPage() 整批替換 _entries 後仍是
@@ -151,6 +160,8 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
           ..addAll(feed.entries);
         _nextUrl = feed.nextUrl;
         _prevUrl = feed.prevUrl;
+        _searchTemplate = feed.searchTemplate;
+        _searchDescriptionUrl = feed.searchDescriptionUrl;
         _loading = false;
       });
     } catch (_) {
@@ -179,6 +190,8 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
         _navigationLinks.addAll(feed.navigationLinks);
         _entries.addAll(feed.entries);
         _nextUrl = feed.nextUrl;
+        _searchTemplate ??= feed.searchTemplate;
+        _searchDescriptionUrl ??= feed.searchDescriptionUrl;
         _loadingMore = false;
       });
     } catch (_) {
@@ -197,7 +210,11 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
   /// 選的書也會一併下載，實際上卻被靜默忽略——比起保留容易誤解的狀態，
   /// 換頁清空更符合直覺。
   Future<void> _goToPage(String pageUrl) async {
-    setState(() => _loadingMore = true);
+    setState(() {
+      _pageGeneration++;
+      _fetchingSearch = false;
+      _loadingMore = true;
+    });
     final fallbackTitles = _fallbackTitles();
     try {
       final feed = await _client.fetchFeed(
@@ -216,6 +233,8 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
           ..addAll(feed.entries);
         _nextUrl = feed.nextUrl;
         _prevUrl = feed.prevUrl;
+        _searchTemplate = feed.searchTemplate;
+        _searchDescriptionUrl = feed.searchDescriptionUrl;
         _selectedRemoteBookIds.clear();
         _loadingMore = false;
       });
@@ -245,6 +264,80 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
         isEinkMode: widget.isEinkMode,
       ),
     ));
+  }
+
+  bool get _hasSearch => _searchTemplate != null || _searchDescriptionUrl != null;
+
+  bool _isSearchResponseActive(int generation) =>
+      mounted &&
+      generation == _pageGeneration &&
+      ModalRoute.of(context)?.isCurrent != false;
+
+  Future<void> _onSearchPressed() async {
+    if (_fetchingSearch) return;
+    OpdsSearchTemplate? template = _searchTemplate;
+    if (template == null) {
+      final descriptionUrl = _searchDescriptionUrl;
+      if (descriptionUrl == null) return;
+      final generation = _pageGeneration;
+      setState(() => _fetchingSearch = true);
+      try {
+        template = await _client.fetchSearchTemplate(
+          widget.server,
+          password: _password,
+          descriptionUrl: descriptionUrl,
+        );
+      } catch (_) {
+        if (mounted && generation == _pageGeneration) {
+          setState(() => _fetchingSearch = false);
+        }
+        if (_isSearchResponseActive(generation)) {
+          _showSearchFailedSnackBar();
+        }
+        return;
+      }
+      if (mounted && generation == _pageGeneration) {
+        setState(() => _fetchingSearch = false);
+      }
+      if (!mounted || !_isSearchResponseActive(generation)) return;
+    }
+    final keyword = await RemoteSearchDialog.show(
+      context,
+      initialQuery: widget.searchQuery ?? '',
+    );
+    if (keyword == null || !mounted) return;
+    _openSearchResults(template, keyword);
+  }
+
+  void _openSearchResults(OpdsSearchTemplate template, String keyword) {
+    final Uri searchUri;
+    try {
+      searchUri = template.expand(keyword);
+    } on FormatException {
+      _showSearchFailedSnackBar();
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (context) => RemoteCatalogScreen(
+        server: widget.server,
+        repository: widget.repository,
+        libraryRepository: widget.libraryRepository,
+        dependencies: widget.dependencies,
+        importService: widget.importService,
+        downloadQueueController: widget.downloadQueueController,
+        feedUrl: searchUri.toString(),
+        searchQuery: keyword,
+        isEinkMode: widget.isEinkMode,
+      ),
+    ));
+  }
+
+  void _showSearchFailedSnackBar() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.remoteCatalogSearchFailedMessage),
+      ),
+    );
   }
 
   Future<void> _toggleSelection(OpdsEntry entry) async {
@@ -329,8 +422,28 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title ?? widget.server.name),
+        title: Text(widget.title ?? widget.searchQuery ?? widget.server.name),
         actions: [
+          if (_hasSearch)
+            IconButton(
+              key: const Key('remote_catalog_search_button'),
+              icon: _fetchingSearch && !widget.isEinkMode
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        key: Key('remote_catalog_search_progress'),
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Icon(Icons.search),
+              tooltip: l10n.remoteCatalogSearchAction,
+              // E-Ink 整頁換頁進行中也停用：此時留在畫面上的是舊頁的搜尋
+              // 宣告，讓它發出請求會在換頁完成後仍彈出輸入框。
+              onPressed: _fetchingSearch || (widget.isEinkMode && _loadingMore)
+                  ? null
+                  : _onSearchPressed,
+            ),
           IconButton(
             key: const Key('remote_catalog_download_button'),
             icon: const Icon(Icons.download),
@@ -355,9 +468,23 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
   }
 
   Widget _buildContent() {
+    final l10n = AppLocalizations.of(context)!;
+    final isEmptySearch =
+        widget.searchQuery != null && _entries.isEmpty && _navigationLinks.isEmpty;
     return ListView(
       controller: _scrollController,
       children: [
+        if (isEmptySearch)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(
+              child: Text(
+                l10n.remoteCatalogSearchEmptyMessage(widget.searchQuery!),
+                key: const Key('remote_catalog_search_empty_text'),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
         for (final link in _navigationLinks)
           ListTile(
             key: Key('remote_catalog_nav_${link.href}'),
