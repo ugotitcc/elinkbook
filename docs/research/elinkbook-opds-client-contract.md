@@ -54,6 +54,7 @@
 
 - 防護位於 `RemoteCatalogScreen._loadMore()`（`app/lib/screens/remote_catalog_screen.dart:80-82, 173-208`），已載入網址集合 `_loadedFeedUrls` 屬於單一畫面實例，初始含本畫面首頁網址。
 - 「載入更多」模式下，若 `next` 指回首頁或已載入頁，視為分頁結束並隱藏按鈕（服務端最後一頁不應發出指回第一頁或本頁的 `rel="next"`）。
+  - 例外：首頁的 `next` 指向自己時，按鈕仍會先顯示。使用者按下後，畫面不發請求，按鈕直接消失，書目不重複。
 - E-Ink 離散換頁（`remote_catalog_screen.dart:217-256, 516-539`）為整頁替換，不套用防護；服務端提供標準 `rel="next"` 與 `rel="previous"`（或 `rel="prev"`）。
 
 ### 1.6 搜尋宣告（`rel="search"` 與 OpenSearch 1.1）
