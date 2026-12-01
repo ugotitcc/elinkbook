@@ -12,11 +12,11 @@
 
 - **禁止使用 XML 命名空間前綴**：`OpdsFeedParser` 使用 `xml 6.6.1` 的 `findElements('link')`、`findElements('entry')`、`findElements('title')`、`findElements('author')`、`findElements('name')`、`findElements('id')`、`findElements('updated')`，**全部未傳入 `namespace` 參數**（`app/lib/remote/opds_feed_parser.dart:34, 41, 78-79, 141-147, 175, 181`）。
 - 依 `xml 6.6.1`（`xml-6.6.1/lib/src/xml/extensions/find.dart:11-12`），不帶 `namespace` 時採**完全限定名稱（fully qualified name）**比對。服務端**必須**使用預設命名空間（`xmlns="http://www.w3.org/2005/Atom"`）搭配無前綴標籤（`<feed>`、`<entry>`、`<link>` 等）；若使用 `<atom:feed>` / `<atom:entry>`，解析結果將為空。
-- **XML 必須為良構（well-formed）**：任何語法錯誤（例如 URL 查詢參數中的 `&` 未跳脫為 `&amp;`）都會讓 `XmlDocument.parse()` 拋出例外，導致整頁顯示載入失敗（`app/lib/remote/opds_feed_parser.dart:31`、`app/lib/screens/remote_catalog_screen.dart:167-173`）。
+- **XML 必須為良構（well-formed）**：任何語法錯誤（例如 URL 查詢參數中的 `&` 未跳脫為 `&amp;`）都會讓 `XmlDocument.parse()` 拋出例外，導致整頁顯示載入失敗（`app/lib/remote/opds_feed_parser.dart:31`、`app/lib/screens/remote_catalog_screen.dart:164-170`）。
 
 ### 1.2 HTTP `Content-Type` 與字元編碼（高風險地雷）
 
-- `OpdsHttpClient.fetchFeed()` 直接將 `response.body` 傳給解析器（`app/lib/remote/opds_http_client.dart:63-67`）。
+- `OpdsHttpClient.fetchFeed()` 直接將 `response.body` 傳給解析器（`app/lib/remote/opds_http_client.dart:52-56`）。
 - 依 `http 1.6.0` 原始碼（`http-1.6.0/lib/src/response.dart:30, 76-85`、`utils.dart:31-44`），`response.body` 僅對 `application/json` 預設 UTF-8；**其餘所有 MIME（包含 `application/atom+xml`）若 `Content-Type` 未明確宣告 `charset=utf-8`，一律退回 `latin1` 解碼**，不會讀取 XML 宣告中的 `<?xml version="1.0" encoding="UTF-8"?>`。
 - **服務端強制要求**：所有 OPDS Feed 回應標頭**必須**包含 `charset=utf-8`（例如 `Content-Type: application/atom+xml;profile=opds-catalog;kind=acquisition; charset=utf-8`），否則繁體中文書名、作者、分類名稱將全數變成 Latin-1 亂碼。
 
@@ -26,8 +26,8 @@
 |---|---|---|---|---|
 | `<feed>` | 根元素 | 必要 | 直接取 `document.rootElement`，不驗證元素名稱是否為 `feed` | `opds_feed_parser.dart:32` |
 | `<feed>` | `<title>` | 建議 | 缺失或空白時退回 `feedUri.toString()` | `opds_feed_parser.dart:34, 180-185` |
-| `<feed>` | `<link rel="next">` | 分頁選用 | 經 `Uri.resolve()` 轉為絕對 URL；若命中已造訪集合會被清為 `null` | `opds_feed_parser.dart:45`、`opds_http_client.dart:68-72` |
-| `<feed>` | `<link rel="previous">` 或 `rel="prev"` | 分頁選用 | 兩者皆支援；供 E-Ink 模式「上一頁」使用 | `opds_feed_parser.dart:46`、`remote_catalog_screen.dart:511-534` |
+| `<feed>` | `<link rel="next">` | 分頁選用 | 經 `Uri.resolve()` 轉為絕對 URL | `opds_feed_parser.dart:45` |
+| `<feed>` | `<link rel="previous">` 或 `rel="prev"` | 分頁選用 | 兩者皆支援；供 E-Ink 模式「上一頁」使用 | `opds_feed_parser.dart:46`、`remote_catalog_screen.dart:516-539` |
 | `<feed>` | `<link rel="subsection">` | 導覽選用 | 支援 Calibre 根目錄模式；標題取 `title` 屬性，缺則用本地化後備文字 | `opds_feed_parser.dart:49-55` |
 | `<feed>` | `<link rel="search">` | 搜尋選用 | 支援直接樣板與 OpenSearch 描述文件（詳見第 1.6 節） | `opds_feed_parser.dart:56-73` |
 | `<entry>` | `<id>` | **強烈必要** | 去重鍵 `remoteBookId` 第一來源（見第 4 節）；缺則退回 `<title>`，再缺則固定字串 `'未知書名'` | `opds_feed_parser.dart:21, 147` |
@@ -41,7 +41,7 @@
 
 ### 1.4 導覽連結與書目分類規則
 
-1. **同一 Feed 可混排導覽與書目**：`RemoteCatalogScreen` 上方顯示 `navigationLinks`（資料夾列），若有書目則加分隔線並以 3 欄 `GridView` 顯示 `entries`（`app/lib/screens/remote_catalog_screen.dart:488-505`）。
+1. **同一 Feed 可混排導覽與書目**：`RemoteCatalogScreen` 上方顯示 `navigationLinks`（資料夾列），若有書目則加分隔線並以 3 欄 `GridView` 顯示 `entries`（`app/lib/screens/remote_catalog_screen.dart:493-510`）。
 2. **書目優先於導覽**：若單一 `<entry>` 同時含 acquisition link 與 subsection link，解析器會直接走 `_parseBookEntry()` 並 `continue`，忽略該 `<entry>` 內的導覽連結（`app/lib/remote/opds_feed_parser.dart:85-88`）。
 3. **`<entry>` 層級導覽連結三階段判定**（無 acquisition link 時，見 `opds_feed_parser.dart:90-121`）：
    - 第一優先：`rel="subsection"`
@@ -52,9 +52,10 @@
 
 ### 1.5 分頁與循環防護
 
-- `OpdsHttpClient` 維護每個 `RemoteCatalogScreen` 實例獨立的 `_visitedFeedUrls` 集合（`app/lib/remote/opds_http_client.dart:27, 54`；下鑽分類會 `createOpdsClient()` 建新實例，`app/lib/screens/remote_catalog_screen.dart:114, 253-267`）。
-- 若伺服器回傳的 `nextUrl` 已在 `_visitedFeedUrls` 中，`nextUrl` 會被靜默改為 `null`（`opds_http_client.dart:68-72`），服務端最後一頁不應發出指回第一頁或本頁的 `rel="next"`。
-- **已知客戶端邊界（E-Ink 離散換頁）**：E-Ink 模式透過 `_goToPage()` 支援 `prevUrl`／`nextUrl` 整頁換頁（`remote_catalog_screen.dart:212-251, 511-534`），但因 `prevUrl` 未過濾 `_visitedFeedUrls` 而 `nextUrl` 有過濾，使用者在 E-Ink 模式往回翻頁後，原本已造訪過的下一頁 URL 會被 `_visitedFeedUrls` 擋掉。服務端仍應固定提供標準 `rel="next"` 與 `rel="previous"`（或 `rel="prev"`）。
+- 防護位於 `RemoteCatalogScreen._loadMore()`（`app/lib/screens/remote_catalog_screen.dart:80-82, 173-208`），已載入網址集合 `_loadedFeedUrls` 屬於單一畫面實例，初始含本畫面首頁網址。
+- 「載入更多」模式下，若 `next` 指回首頁或已載入頁，視為分頁結束並隱藏按鈕（服務端最後一頁不應發出指回第一頁或本頁的 `rel="next"`）。
+  - 例外：首頁的 `next` 指向自己時，按鈕仍會先顯示。使用者按下後，畫面不發請求，按鈕直接消失，書目不重複。
+- E-Ink 離散換頁（`remote_catalog_screen.dart:217-256, 516-539`）為整頁替換，不套用防護；服務端提供標準 `rel="next"` 與 `rel="previous"`（或 `rel="prev"`）。
 
 ### 1.6 搜尋宣告（`rel="search"` 與 OpenSearch 1.1）
 
@@ -80,7 +81,7 @@
 ### 2.1 相對路徑解析與 URL 字元編碼
 
 - 所有 `href`（分頁、導覽、縮圖、下載）皆執行 `feedUri.resolve(href.trim()).toString()`（`app/lib/remote/opds_feed_parser.dart:200`）。
-- **重導向基準陷阱**：傳入解析器的 `feedUri` 是**原始請求的 `url`**（`opds_http_client.dart:53, 63-67`），而非 HTTP 301/302 重導向後的最終 URL。若 `/opds` 重導向到 `/opds/v1/root`，相對路徑 `download/1.epub` 會被錯解為 `/download/1.epub`。**建議服務端一律輸出以 `/` 開頭的站點絕對路徑（如 `/opds/download/...`）或完整絕對 URL**。
+- **重導向基準陷阱**：傳入解析器的 `feedUri` 是**原始請求的 `url`**（`opds_http_client.dart:43, 52-56`），而非 HTTP 301/302 重導向後的最終 URL。若 `/opds` 重導向到 `/opds/v1/root`，相對路徑 `download/1.epub` 會被錯解為 `/download/1.epub`。**建議服務端一律輸出以 `/` 開頭的站點絕對路徑（如 `/opds/download/...`）或完整絕對 URL**。
 - **中文、空白與特殊字元**：
   - Dart `Uri.resolve()` 會自動對 UTF-8 中文與空白進行 percent-encoding（例如空白→`%20`），但**不會**修補非法的裸 `%` 字元（例如檔名含 `100%.pdf` 未編碼為 `100%25.pdf`），直接呼叫 `base.resolve()` 會拋出 `FormatException` 且**未被 catch**，導致整個 Feed 解析失敗。
   - 未編碼的 `#` 會被當成 URL fragment，截斷 `#` 之後的所有路徑與副檔名（例如 `C#教學.pdf` 未編碼為 `C%23%E6%95%99%E5%AD%B8.pdf` 時，`Uri.path` 會變成 `C` 而無法辨識 `.pdf`）。
@@ -104,7 +105,7 @@
 | CBZ | `.cbz` | `application/vnd.comicbook+zip`、`application/x-cbz` |
 | MD | `.md` | `text/markdown` |
 
-3. **無法判定的後果**：若兩步皆失敗，`OpdsAcquisition.format` 為 `null`；當一本書所有 acquisition 的 `format` 皆為 `null` 時，該書在目錄網格中**半透明置灰且無法點擊**（`remote_catalog_screen.dart:134, 554-561`）；多格式彈窗中 `format == null` 的項目亦置灰不可選（`app/lib/screens/format_selection_dialog.dart:34-44`）。
+3. **無法判定的後果**：若兩步皆失敗，`OpdsAcquisition.format` 為 `null`；當一本書所有 acquisition 的 `format` 皆為 `null` 時，該書在目錄網格中**半透明置灰且無法點擊**（`remote_catalog_screen.dart:131, 559-566`）；多格式彈窗中 `format == null` 的項目亦置灰不可選（`app/lib/screens/format_selection_dialog.dart:34-44`）。
    - **PDF / EPUB 地雷**：若下載路徑無副檔名（如 `/books/42/download`），`<link>` 的 `type` 必須精確為 `application/pdf` 或 `application/epub+zip`；若寫成 `application/pdf; charset=binary` 或 `APPLICATION/PDF`，將判定失敗！
 
 ---
@@ -115,10 +116,10 @@
 
 - **唯一支援的認證方式**：HTTP Basic Auth（預先送出 / preemptive），`buildOpdsAuthHeaders()` 只要 `server.username?.trim()` 非空，就會計算 `Authorization: Basic ${base64Encode(utf8.encode('$username:${password ?? ''}'))}`（`app/lib/remote/opds_client.dart:21-26`）。
 - **四處請求行為完全一致**：
-  1. **Feed 請求**（`OpdsHttpClient.fetchFeed`）：帶 `buildOpdsAuthHeaders()`（`opds_http_client.dart:58`）。
-  2. **搜尋描述文件請求**（`OpdsHttpClient.fetchSearchTemplate`）：帶 `buildOpdsAuthHeaders()`（`opds_http_client.dart:100`）。
-  3. **書籍下載**（`OpdsHttpClient.downloadBook`）：帶 `buildOpdsAuthHeaders()`（`opds_http_client.dart:127`）。
-  4. **封面縮圖抓取**（`RemoteThumbnailCacheImpl` → `fetchThumbnailBytesOverHttp`）：由 `RemoteCatalogScreen._buildThumbnail()` 傳入 `buildOpdsAuthHeaders(widget.server, _password)`（`remote_catalog_screen.dart:602-608`、`app/lib/remote/remote_thumbnail_cache.dart:40-56`）。
+  1. **Feed 請求**（`OpdsHttpClient.fetchFeed`）：帶 `buildOpdsAuthHeaders()`（`opds_http_client.dart:47`）。
+  2. **搜尋描述文件請求**（`OpdsHttpClient.fetchSearchTemplate`）：帶 `buildOpdsAuthHeaders()`（`opds_http_client.dart:75`）。
+  3. **書籍下載**（`OpdsHttpClient.downloadBook`）：帶 `buildOpdsAuthHeaders()`（`opds_http_client.dart:102`）。
+  4. **封面縮圖抓取**（`RemoteThumbnailCacheImpl` → `fetchThumbnailBytesOverHttp`）：由 `RemoteCatalogScreen._buildThumbnail()` 傳入 `buildOpdsAuthHeaders(widget.server, _password)`（`remote_catalog_screen.dart:607-613`、`app/lib/remote/remote_thumbnail_cache.dart:40-56`）。
 - **不支援的認證機制**：不支援 Digest Auth、Bearer/OAuth、Cookie Session 登入，也不處理 `401 WWW-Authenticate` 挑戰重試（`RemoteDownloadJob.isAuthFailure` 恆為 `false`，`app/lib/remote/remote_download_job.dart:134`）。
 - **匿名模式**：使用者未填帳號時**完全不送** `Authorization` header；若服務端允許匿名瀏覽但要求下載認證，客戶端無法在下載時另外提示登入。
 - **站點類型無差異**：`RemoteServerType`（`opds` / `calibreServer` / `calibreWeb`）在 v1 無任何協定行為差異（`app/lib/remote/remote_server_profile.dart:2-6`）。
@@ -132,28 +133,28 @@
 - **實務影響**：
   - ✅ 若下載連結經 302 重導向至外部物件儲存（如 S3／R2／CDN 預簽章網址），`Authorization` 被自動剝除反而是安全且正確的（避免雲端儲存因同時收到 `Authorization` 與簽章參數而回 400）。
   - ❌ 若服務端將 `http://nas:8080/opds` 301/302 重導向至 `https://nas:8443/opds`（或另一台同樣需要 Basic Auth 的主機），重導向後的請求會因缺少 `Authorization` 而得到 `401 Unauthorized` 並失敗。
-  - ❌ 僅接受 HTTP `200..299`（跟隨重導向後的最終狀態碼），其他狀態碼一律拋出 `HttpException`（`opds_http_client.dart:60-62, 102-107, 129-134`、`remote_thumbnail_cache.dart:49-51`）。
+  - ❌ 僅接受 HTTP `200..299`（跟隨重導向後的最終狀態碼），其他狀態碼一律拋出 `HttpException`（`opds_http_client.dart:49-51, 77-82, 104-109`、`remote_thumbnail_cache.dart:49-51`）。
 
 ### 3.3 10 秒逾時套用範圍（大檔 PDF 下載關鍵）
 
 | 操作 | 呼叫方式 | 10 秒逾時實際涵蓋範圍 | 原始碼佐證 |
 |---|---|---|---|
-| **抓取 Feed** (`fetchFeed`) | `client.get(...).timeout(10s)` | 連線 + 重導向 + 回應標頭 + **完整 XML 主體下載** | `opds_http_client.dart:29, 57-59` |
-| **抓取搜尋描述文件** (`fetchSearchTemplate`) | `client.get(...).timeout(10s)` | 連線 + 重導向 + 回應標頭 + **完整描述文件主體下載** | `opds_http_client.dart:29, 99-101` |
+| **抓取 Feed** (`fetchFeed`) | `client.get(...).timeout(10s)` | 連線 + 重導向 + 回應標頭 + **完整 XML 主體下載** | `opds_http_client.dart:19, 46-48` |
+| **抓取搜尋描述文件** (`fetchSearchTemplate`) | `client.get(...).timeout(10s)` | 連線 + 重導向 + 回應標頭 + **完整描述文件主體下載** | `opds_http_client.dart:19, 74-76` |
 | **抓取縮圖** (`fetchThumbnailBytesOverHttp`) | `client.get(...).timeout(10s)` | 連線 + 重導向 + 回應標頭 + **完整縮圖位元組下載** | `remote_thumbnail_cache.dart:48` |
-| **下載書籍** (`downloadBook`) | `client.send(request).timeout(10s)`，隨後 `await for (chunk in streamedResponse.stream)` **無 `.timeout()`** | **僅涵蓋連線、重導向與收到回應標頭（TTFB）**；串流寫入磁碟階段**無逾時限制** | `opds_http_client.dart:29, 128, 151-159` |
+| **下載書籍** (`downloadBook`) | `client.send(request).timeout(10s)`，隨後 `await for (chunk in streamedResponse.stream)` **無 `.timeout()`** | **僅涵蓋連線、重導向與收到回應標頭（TTFB）**；串流寫入磁碟階段**無逾時限制** | `opds_http_client.dart:19, 103, 126-134` |
 
 - **服務端契約意義**：
   - 下載數百 MB 的大 PDF 檔**不會**在串流途中被 10 秒逾時切斷。
   - 但服務端**必須在 10 秒內送出 HTTP 回應標頭（TTFB < 10s）**——不可在送出標頭前同步執行耗時的轉檔、即時打包或冷啟動掃描。
   - 單頁 Feed 的筆數與 XML 體積須控制在 10 秒內能完整傳輸（建議每頁 20–50 筆）。
-  - 進度條計算採 `streamedResponse.contentLength ?? acquisition.sizeBytes ?? 0`（`opds_http_client.dart:135`），且僅在 `total > 0` 時更新百分比（`app/lib/downloads/download_queue_controller.dart:192`）；建議服務端於下載回應提供 `Content-Length`，並在 `<link>` 附上 `length`。
+  - 進度條計算採 `streamedResponse.contentLength ?? acquisition.sizeBytes ?? 0`（`opds_http_client.dart:110`），且僅在 `total > 0` 時更新百分比（`app/lib/downloads/download_queue_controller.dart:192`）；建議服務端於下載回應提供 `Content-Length`，並在 `<link>` 附上 `length`。
 
 ### 3.4 TLS 憑證與連線測試
 
 - `baseUrl` 表單僅檢查 scheme 為 `http` 或 `https`（`app/lib/screens/remote_server_form_screen.dart:119-122`）。
 - 預設 `allowInsecure = false`（走系統 CA 憑證驗證）；使用者於站點設定開啟「允許不安全憑證」時，`createOpdsHttpClient()` 會在該單次 `HttpClient` 設定 `badCertificateCallback = (_, __, ___) => true`（`opds_client.dart:34-38`），Feed、搜尋描述文件、下載與縮圖四處皆共用此設定。
-- `testConnection()` 直接對 `server.baseUrl` 呼叫 `fetchFeed()`，僅在 HTTP 2xx 且 XML 解析無例外時回傳 `true`（`opds_http_client.dart:31-44`）。
+- `testConnection()` 直接對 `server.baseUrl` 呼叫 `fetchFeed()`，僅在 HTTP 2xx 且 XML 解析無例外時回傳 `true`（`opds_http_client.dart:21-34`）。
 
 ---
 
@@ -166,8 +167,8 @@
   final remoteBookId = _firstText(entry, 'id') ?? rawTitle ?? '未知書名';
   ```
 - **`remoteBookId` 在系統中的四個關鍵用途**：
-  1. **UI 多選與 Widget Key**：`_selectedRemoteBookIds` 與 tile key 皆以 `entry.remoteBookId` 為鍵（`remote_catalog_screen.dart:104, 345, 379-380, 554-578`）。
-  2. **Layer 1 選檔前置持久去重**：點擊書目時，查詢 SQLite `books` 表 `WHERE remote_server_id = ? AND remote_book_id = ?`（複合索引 `idx_books_remote_lookup`，`remote_catalog_screen.dart:358`、`app/lib/library/sqlite_library_repository.dart:119-127, 1227-1236`）。命中則跳出重複確認對話框（使用者仍可選擇建立新副本）。
+  1. **UI 多選與 Widget Key**：`_selectedRemoteBookIds` 與 tile key 皆以 `entry.remoteBookId` 為鍵（`remote_catalog_screen.dart:101, 350, 380, 559-583`）。
+  2. **Layer 1 選檔前置持久去重**：點擊書目時，查詢 SQLite `books` 表 `WHERE remote_server_id = ? AND remote_book_id = ?`（複合索引 `idx_books_remote_lookup`，`remote_catalog_screen.dart:362-364`、`app/lib/library/sqlite_library_repository.dart:119-127, 1227-1236`）。命中則跳出重複確認對話框（使用者仍可選擇建立新副本）。
   3. **下載佇列去重**：`RemoteDownloadJob.id` 回傳 `entry.remoteBookId`（`app/lib/remote/remote_download_job.dart:48`），`DownloadQueueController.enqueueJobs()` 會直接略過 `_jobsById` 中已存在的相同 `id`（`download_queue_controller.dart:161`）。
   4. **入庫持久化**：下載並匯入時，`remote_server_id`、`remote_book_id`、`remote_download_url` 寫入 `books` 表（`remote_download_job.dart:93-99`、`app/lib/library/book_import_service_impl.dart:133-135, 989-991`）。
 - **Layer 2 下載後去重與更新偵測**：檔案下載至暫存檔後，佇列會依序執行 `detectUpdate()`（更新版偵測）與 `computeFingerprint()` + `findByContentFingerprint()`（內容指紋精確比對，跨來源通用）（`download_queue_controller.dart:204-227`、`remote_download_job.dart:78-86, 137-152`）。
@@ -182,7 +183,7 @@
 
 ### 4.2 封面縮圖快取鍵與 `<updated>` 穩定性
 
-- `RemoteThumbnailCacheImpl.fetch()` 的快取鍵為：`version == null ? url : '$url\n$version'`，其中 `version` 直接傳入 `entry.updated`（`app/lib/remote/remote_thumbnail_cache.dart:104, 114`、`remote_catalog_screen.dart:607`）；磁碟層以 `sha256(key)` 作為檔名存於 `getApplicationCacheDirectory()/remote_thumbnails/`（`app/lib/main.dart:382-385`）。
+- `RemoteThumbnailCacheImpl.fetch()` 的快取鍵為：`version == null ? url : '$url\n$version'`，其中 `version` 直接傳入 `entry.updated`（`app/lib/remote/remote_thumbnail_cache.dart:104, 114`、`remote_catalog_screen.dart:612`）；磁碟層以 `sha256(key)` 作為檔名存於 `getApplicationCacheDirectory()/remote_thumbnails/`（`app/lib/main.dart:382-385`）。
 - **服務端契約**：
   - ❌ **不可**在每次請求時將 `<updated>` 設為當前時間（`now()`），否則縮圖快取命中率為 0%，每次滑動／重建都會重抓圖片並導致磁碟快取檔無限增生。
   - ✅ `<updated>` 應為該書目實際的最後修改時間（如檔案 mtime 或資料庫 `updated_at`）；當封面或書目更新時同步更新 `<updated>`，客戶端即會自動失效舊縮圖。

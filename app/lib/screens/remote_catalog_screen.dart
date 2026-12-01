@@ -21,15 +21,9 @@ import 'remote_search_dialog.dart';
 /// 後 push 新的本畫面實例）、依 [OpdsFeed.nextUrl] 提供「載入更多」、
 /// 封面縮圖網格（帶 Basic Auth header）、多選勾選批次下載。
 ///
-/// [createOpdsClient] 在 [initState] 只呼叫一次，**本畫面實例**的生命
-/// 週期內（含這一頁 Feed 的「載入更多」分頁與下載佇列）共用同一個
-/// [OpdsClient] 實例——比照 `opds_http_client.dart` 類別文件的生命週期
-/// 警告，分頁循環防護的 `_visitedFeedUrls` 才會正確對應「這個 Feed 的
-/// 分頁路徑」。**〔`review-issue-2.md` Minor #2 核實修正〕** 分類下鑽
-/// （[_openSubsection] push 新的本畫面實例）會呼叫**新的一次**
-/// `createOpdsClient()`，取得另一個全新實例，不是延續上一層的實例——
-/// 這是刻意且安全的行為：不同分類各自的分頁路徑本來就彼此獨立，沒有
-/// 必要、也不應該共用同一份 `_visitedFeedUrls` 循環防護狀態。
+/// 分頁循環防護位於 [_loadMore]，已載入網址集合屬於單一畫面實例（初始含
+/// 本畫面首頁網址），只在「載入更多」累加分頁時檢查，不影響 E-Ink 離散
+/// 換頁（[_goToPage]）與不同分類下鑽畫面各自獨立的分頁路徑。
 class RemoteCatalogScreen extends StatefulWidget {
   final RemoteServerProfile server;
   final RemoteServerRepository repository;
@@ -83,6 +77,9 @@ class RemoteCatalogScreen extends StatefulWidget {
 
 class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
   late final OpdsClient _client;
+  late final Set<String> _loadedFeedUrls = {
+    widget.feedUrl ?? widget.server.baseUrl,
+  };
   bool _loading = true;
   bool _loadError = false;
   final List<OpdsNavigationLink> _navigationLinks = [];
@@ -176,6 +173,10 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
   Future<void> _loadMore() async {
     final nextUrl = _nextUrl;
     if (nextUrl == null || _loadingMore) return;
+    if (_loadedFeedUrls.contains(nextUrl)) {
+      setState(() => _nextUrl = null);
+      return;
+    }
     setState(() => _loadingMore = true);
     final fallbackTitles = _fallbackTitles();
     try {
@@ -187,9 +188,13 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
       );
       if (!mounted) return;
       setState(() {
+        _loadedFeedUrls.add(nextUrl);
         _navigationLinks.addAll(feed.navigationLinks);
         _entries.addAll(feed.entries);
-        _nextUrl = feed.nextUrl;
+        _nextUrl =
+            feed.nextUrl != null && _loadedFeedUrls.contains(feed.nextUrl)
+                ? null
+                : feed.nextUrl;
         _searchTemplate ??= feed.searchTemplate;
         _searchDescriptionUrl ??= feed.searchDescriptionUrl;
         _loadingMore = false;
