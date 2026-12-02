@@ -35,7 +35,8 @@ node run-all.mjs
 - `scenario-cross-mechanism-tap-boundary.mjs`：選取保護與快速點擊分類
   的跨機制邊界情境。把 iframe 的 `performance.now` 換成「原值 ± 10 秒」，決定性地驗證保護期內選取維持、
   保護期已過選取折疊（不驗證 150 ms 門檻在實際時間上是否夠用，見 [issue-26-report.md](../../../docs/epics/epic-66-windows-port/issue-26-report.md)）。
-- `scenario-disable-publisher-styles.mjs`：「停用書本 CSS」開關對書本自帶版面 CSS 的清除。
+- `scenario-disable-publisher-styles.mjs`：「停用書本 CSS」開關對書本自帶版面 CSS 的清除；另斷言 Paginator 寫在 `<html>` 的邊界 padding 不被全域重置清掉。
+- `scenario-horizontal-side-margin.mjs`：橫排單欄下，左右邊界滑桿值等於文字距視窗左/右緣的實際像素。涵蓋 376／800 寬、0／40／100／120、左右不對稱，以及翻頁後邊距不漂移；另有單欄→雙欄→單欄的切換序列（欄數改變後不殘留設定）。雙欄維持原行為（不在斷言範圍，另以修前/修後數值比對確認零回歸）。
 - `scenario-preload-stale-layout.mjs`：預讀章節套用過時排版（時序競爭）。直排單欄下，翻到下一章偶爾變成
   上下兩半的雙欄（真機 AiPaper Reader C 回報）的回歸場景：以記憶體組出的 5 章 EPUB，精準延遲「下一個建立的
   iframe」的 load，並在延遲期間改變欄數，斷言所有章節文件的 `column-width` 一致。移除 `main.js` 的

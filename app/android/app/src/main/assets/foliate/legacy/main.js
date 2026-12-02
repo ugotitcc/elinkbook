@@ -216,6 +216,19 @@ function markNoIndentParagraphs(doc, prefs) {
   for (const p of toAdd) p.setAttribute("data-elink-no-indent", "");
   for (const p of toRemove) p.removeAttribute("data-elink-no-indent");
 }
+function applyHorizontalSideMargins(renderer, left, right) {
+  var _a, _b;
+  const gapPx = 2 * Math.min(left, right);
+  const toPercent = (size) => 100 * gapPx / (size + gapPx);
+  const hostWidth = renderer.getBoundingClientRect().width;
+  renderer.setAttribute("margin-left", `${2 * left - gapPx}px`);
+  renderer.setAttribute("margin-right", `${2 * right - gapPx}px`);
+  renderer.setAttribute("gap", `${toPercent(hostWidth)}%`);
+  const containerWidth = (_b = (_a = renderer.shadowRoot) == null ? void 0 : _a.getElementById("container")) == null ? void 0 : _b.getBoundingClientRect().width;
+  if (containerWidth && Math.abs(containerWidth - hostWidth) > 0.5) {
+    renderer.setAttribute("gap", `${toPercent(containerWidth)}%`);
+  }
+}
 function buildOverrideCss(prefs) {
   const rules = [];
   const selector = prefs.publisherStyles === false ? "*" : "body, p, div, li, span, td, th, blockquote, dd, dt, a, h1, h2, h3, h4, h5, h6";
@@ -335,8 +348,18 @@ window.applyPreferences = function(prefs) {
   view.renderer.setAttribute("margin-bottom", `${marginBottomPx}px`);
   const marginLeftPx = typeof prefs.marginLeft === "number" ? prefs.marginLeft : 24;
   const marginRightPx = typeof prefs.marginRight === "number" ? prefs.marginRight : 24;
-  view.renderer.setAttribute("margin-left", `${marginLeftPx}px`);
-  view.renderer.setAttribute("margin-right", `${marginRightPx}px`);
+  if (currentWritingMode === "vertical") {
+    view.renderer.setAttribute("gap", "7%");
+    view.renderer.setAttribute("margin-left", `${marginLeftPx}px`);
+    view.renderer.setAttribute("margin-right", `${marginRightPx}px`);
+  } else {
+    applyHorizontalSideMargins(view.renderer, marginLeftPx, marginRightPx);
+    if (view.renderer.columnCount > 1) {
+      view.renderer.setAttribute("gap", "7%");
+      view.renderer.setAttribute("margin-left", `${marginLeftPx}px`);
+      view.renderer.setAttribute("margin-right", `${marginRightPx}px`);
+    }
+  }
   view.renderer.setStyles([fontFaceCss, buildOverrideCss(prefs)]);
   for (const { doc } of view.renderer.getContents()) {
     applyBodyFontScale(doc, prefs);
