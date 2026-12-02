@@ -105,6 +105,17 @@
 
 防護目的是避免「載入更多」重複累加同一頁。E-Ink 換頁是整頁替換、每次由使用者按鍵觸發，不需要防護。因此把已造訪集合從 `OpdsHttpClient` 移到 `RemoteCatalogScreen`，只在 `_loadMore()` 套用（集合含本畫面首頁網址）；`fetchFeed()` 回歸單純抓取一頁。
 
+## 分頁可見性（Issue 3）
+
+**事實**：OPDShelf（每頁 50 本，`next`／`previous`／`first`／`last` 與 `opensearch:totalResults`／`itemsPerPage`／`startIndex` 俱全）與 Calibre（每頁 30 本，用 `offset`，有 `next`／`previous`／`first`／`last`，沒有 `opensearch:*`）的分頁都正常，解析器也解對。問題只在畫面可見性。
+
+**決策**：
+- 底端區釘在畫面底部（兩種模式）；頭部跟著清單捲動。不採「頭尾都釘在畫面」，因為 E-Ink 螢幕不高，兩條常駐區太吃空間。
+- 一般模式頭部只放計數，不放按鈕（只往後累加，沒有上一頁）。
+- 「載入更多」後位置不動，只更新計數。不自動捲動，避免 E-Ink 整頁重繪與殘影。
+- 沒有 `totalResults` 時只顯示「已載入 N 本」，不用 `rel="last"` 推估總數（Calibre 的 `offset` 不等於總數）。
+- 欄數：目標格寬 180 dp、至少 3 欄（沿用書架橫放常數 `kLibraryLandscapeTargetCellWidth`）。書架直放固定 3 欄是刻意設計，不動；本次只改遠端書庫目錄與雲端瀏覽。
+
 ## 已知事項（不在本 Epic 範圍）
 
 現行程式對 feed 內任何網址都帶 Basic Auth 標頭，包括指向其他主機的連結。搜尋樣板與描述文件沿用此行為，要處理須另行追蹤。
