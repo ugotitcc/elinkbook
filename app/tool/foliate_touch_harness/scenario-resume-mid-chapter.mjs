@@ -24,6 +24,32 @@ const lastLoc = (events) => {
   return JSON.parse(hits[hits.length - 1].args[0])
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const locCount = (page) => page.evaluate(() => window.__harnessEvents.filter((e) => e.name === 'onLocatorChanged').length)
+// 等 onLocatorChanged「靜止」再讀最後一筆，取代固定 wait()。
+// 根因（/diagnose 2026-12-02，全套連跑偶發失敗）：開書／翻頁後 App 會先收到章節預讀的過渡
+// 位置（例如直排重開第一頁時先吐出多筆 fraction=0.3333），再收斂到正確位置；負載下收斂較慢，
+// 固定等待會讀到過渡值而誤判。靜止判定仍保留上限，最終位置若一直是錯的照樣會失敗。
+// minEvents：至少要比 baseline 多出幾筆才開始算靜止（翻頁用；到書尾不會再有事件，逾時回傳 null）。
+// until：給定時，最後一筆位置滿足條件就立刻回傳（重開驗證用——過渡值停留時間不固定，
+// 靜止窗只是猜測值）；逾時仍不滿足則回傳最後一筆，由呼叫端的斷言判失敗。
+async function waitLocatorQuiet(page, { baseline = 0, firstMs = 4000, quietMs = 500, maxMs = 10000, until = null } = {}) {
+  const start = Date.now()
+  let count = await locCount(page)
+  while (count <= baseline) {
+    if (Date.now() - start > firstMs) return null
+    await wait(50)
+    count = await locCount(page)
+  }
+  let lastChange = Date.now()
+  while (Date.now() - start < maxMs) {
+    if (until && until(lastLoc(await page.evaluate(() => window.__harnessEvents)))) break
+    await wait(50)
+    const c = await locCount(page)
+    if (c !== count) { count = c; lastChange = Date.now() }
+    else if (!until && Date.now() - lastChange >= quietMs) break
+  }
+  return lastLoc(await page.evaluate(() => window.__harnessEvents))
+}
 // 翻進下一章後 browser.close() 偶爾不回應：逾時就強制結束瀏覽器程序
 async function closeBrowser(browser) {
   const proc = browser.process()
@@ -40,10 +66,11 @@ async function collectPages(c) {
   const pages = [lastLoc(await A.page.evaluate(() => window.__harnessEvents))]
   let reachedEnd = false
   for (let i = 0; i < MAX_TURNS; i++) {
+    const baseline = await locCount(A.page)
     await A.page.evaluate(() => window.nextPage())
-    await wait(250)
-    const p = lastLoc(await A.page.evaluate(() => window.__harnessEvents))
-    if (p.cfi === pages[pages.length - 1].cfi) { reachedEnd = true; break }
+    // 到書尾時不會再有新事件（逾時回傳 null）；有事件則等靜止後取最後一筆
+    const p = await waitLocatorQuiet(A.page, { baseline, firstMs: 1500, quietMs: 200 })
+    if (!p || p.cfi === pages[pages.length - 1].cfi) { reachedEnd = true; break }
     pages.push(p)
   }
   const errors = [...A.pageErrors]
@@ -59,8 +86,7 @@ async function reopenAt(c, saved) {
     initialCfi: saved.cfi,
     initialProgression: saved.fraction,
   })
-  await wait(800)
-  const got = lastLoc(await B.page.evaluate(() => window.__harnessEvents))
+  const got = await waitLocatorQuiet(B.page, { baseline: 0, until: (loc) => loc.cfi === saved.cfi })
   const errors = [...B.pageErrors]
   await closeBrowser(B.browser)
   return { got, errors }
