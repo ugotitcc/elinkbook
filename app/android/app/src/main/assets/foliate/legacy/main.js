@@ -220,7 +220,7 @@ function buildOverrideCss(prefs) {
   const rules = [];
   const selector = prefs.publisherStyles === false ? "*" : "body, p, div, li, span, td, th, blockquote, dd, dt, a, h1, h2, h3, h4, h5, h6";
   if (prefs.publisherStyles === false) {
-    rules.push("* { margin: 0 !important; padding: 0 !important; }");
+    rules.push("*:not(html) { margin: 0 !important; padding: 0 !important; }");
     rules.push("ul, ol { padding-left: 40px !important; }");
   }
   if (prefs.writingMode === "vertical") {

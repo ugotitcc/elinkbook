@@ -439,7 +439,10 @@ function buildOverrideCss(prefs) {
     : 'body, p, div, li, span, td, th, blockquote, dd, dt, a, h1, h2, h3, h4, h5, h6'
 
   if (prefs.publisherStyles === false) {
-    rules.push('* { margin: 0 !important; padding: 0 !important; }')
+    // 必須排除 <html>：Paginator 把上下左右邊界以非 important 的 inline padding
+    // 寫在 <html> 上，全域 padding 重置若連它一起清掉，使用者的邊界設定會完全失效
+    // （/diagnose 2026-12-02，馬斯克寶典；回歸場景同 scenario-disable-publisher-styles）。
+    rules.push('*:not(html) { margin: 0 !important; padding: 0 !important; }')
     rules.push('ul, ol { padding-left: 40px !important; }')
   }
 
