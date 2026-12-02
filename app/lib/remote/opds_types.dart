@@ -13,6 +13,8 @@ class OpdsFeed {
   final List<OpdsEntry> entries;
   final OpdsSearchTemplate? searchTemplate;
   final String? searchDescriptionUrl;
+  final int? totalResults;
+  final int? startIndex;
 
   const OpdsFeed({
     required this.title,
@@ -22,6 +24,8 @@ class OpdsFeed {
     this.entries = const [],
     this.searchTemplate,
     this.searchDescriptionUrl,
+    this.totalResults,
+    this.startIndex,
   });
 
   @override
@@ -35,7 +39,9 @@ class OpdsFeed {
           _listEquals(navigationLinks, other.navigationLinks) &&
           _listEquals(entries, other.entries) &&
           searchTemplate == other.searchTemplate &&
-          searchDescriptionUrl == other.searchDescriptionUrl;
+          searchDescriptionUrl == other.searchDescriptionUrl &&
+          totalResults == other.totalResults &&
+          startIndex == other.startIndex;
 
   @override
   int get hashCode => Object.hash(
@@ -46,6 +52,8 @@ class OpdsFeed {
         Object.hashAll(entries),
         searchTemplate,
         searchDescriptionUrl,
+        totalResults,
+        startIndex,
       );
 }
 

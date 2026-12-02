@@ -2494,6 +2494,42 @@
   "@remoteCatalogLoadMoreButton": {
     "description": "非 E-Ink 模式連續捲動載入的「載入更多」按鈕文字"
   },
+  "remoteCatalogLoadedCountWithTotal": "已載入 {loaded} / {total}",
+  "@remoteCatalogLoadedCountWithTotal": {
+    "description": "遠端書庫一般模式清單頭部顯示的已載入書目與總數",
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteCatalogLoadedCount": "已載入 {loaded} 本",
+  "@remoteCatalogLoadedCount": {
+    "description": "遠端書庫一般模式清單頭部顯示的已載入書目數（無總數時）",
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteCatalogEinkRange": "{start}–{end} / {total}",
+  "@remoteCatalogEinkRange": {
+    "description": "遠端書庫 E-Ink 模式清單頭部顯示的目前頁書目範圍與總數",
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "remoteCatalogDuplicateDialogTitle": "重複的書籍",
   "@remoteCatalogDuplicateDialogTitle": {
     "description": "重複匯入確認彈窗標題"

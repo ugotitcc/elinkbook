@@ -21,6 +21,8 @@ import 'opds_types.dart';
 const _kUnidentifiedBookId = '未知書名';
 
 class OpdsFeedParser {
+  static const _openSearchNamespace = 'http://a9.com/-/spec/opensearch/1.1/';
+
   const OpdsFeedParser();
 
   OpdsFeed parse(
@@ -120,6 +122,9 @@ class OpdsFeedParser {
       }
     }
 
+    final totalResults = _parseOpenSearchInt(feed, 'totalResults', minValue: 0);
+    final startIndex = _parseOpenSearchInt(feed, 'startIndex', minValue: 1);
+
     return OpdsFeed(
       title: title,
       nextUrl: nextUrl,
@@ -128,7 +133,18 @@ class OpdsFeedParser {
       entries: entries,
       searchTemplate: searchTemplate,
       searchDescriptionUrl: searchDescriptionUrl,
+      totalResults: totalResults,
+      startIndex: startIndex,
     );
+  }
+
+  /// 以 OpenSearch 1.1 命名空間網址比對（不依賴前綴）讀取非負或正整數欄位。
+  int? _parseOpenSearchInt(XmlElement parent, String name, {required int minValue}) {
+    final elements = parent.findElements(name, namespace: _openSearchNamespace);
+    if (elements.isEmpty) return null;
+    final parsed = int.tryParse(elements.first.innerText.trim());
+    if (parsed == null || parsed < minValue) return null;
+    return parsed;
   }
 
   OpdsEntry _parseBookEntry(
