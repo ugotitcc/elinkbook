@@ -13,6 +13,7 @@ import '../remote/remote_download_job.dart';
 import '../remote/remote_server_profile.dart';
 import '../remote/remote_server_repository.dart';
 import '../library/widgets/book_cover.dart';
+import 'adaptive_grid_columns.dart';
 import 'format_selection_dialog.dart';
 import 'remote_search_dialog.dart';
 
@@ -498,15 +499,17 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
             onTap: () => _openSubsection(link),
           ),
         if (_navigationLinks.isNotEmpty && _entries.isNotEmpty) const Divider(),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            childAspectRatio: 0.6,
+        LayoutBuilder(
+          builder: (context, constraints) => GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: adaptiveGridColumns(width: constraints.maxWidth),
+              childAspectRatio: 0.6,
+            ),
+            itemCount: _entries.length,
+            itemBuilder: (context, index) => _buildEntryTile(_entries[index]),
           ),
-          itemCount: _entries.length,
-          itemBuilder: (context, index) => _buildEntryTile(_entries[index]),
         ),
         _buildPaginationControls(),
       ],

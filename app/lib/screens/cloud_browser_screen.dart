@@ -13,6 +13,7 @@ import '../library/library_repository.dart';
 import '../library/models/book_group.dart';
 import '../library/models/library_enums.dart';
 import '../library/widgets/book_cover.dart';
+import 'adaptive_grid_columns.dart';
 import 'cloud_duplicate_confirm_dialog.dart';
 
 /// 【Epic 29 Issue 6，spec.md「Further Notes」建議值】單檔案大小門檻——
@@ -419,16 +420,20 @@ class _CloudBrowserScreenState extends State<CloudBrowserScreen> {
           ),
         Expanded(
           child: _viewMode == LibraryViewMode.grid
-              ? GridView.builder(
-                  padding: const EdgeInsets.all(8),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    childAspectRatio: 0.6,
+              ? LayoutBuilder(
+                  builder: (context, constraints) => GridView.builder(
+                    padding: const EdgeInsets.all(8),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: adaptiveGridColumns(
+                        width: constraints.maxWidth,
+                        padding: 8,
+                      ),
+                      childAspectRatio: 0.6,
+                    ),
+                    itemCount: _entries.length,
+                    itemBuilder: (context, index) =>
+                        _buildEntryTile(_entries[index]),
                   ),
-                  itemCount: _entries.length,
-                  itemBuilder: (context, index) =>
-                      _buildEntryTile(_entries[index]),
                 )
               : ListView.builder(
                   padding: const EdgeInsets.all(8),

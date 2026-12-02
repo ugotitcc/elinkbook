@@ -966,6 +966,31 @@ void main() {
       expect(find.text('1.0 MB'), findsOneWidget);
     });
   });
+
+  testWidgets('格狀欄數依可用寬度決定（749 dp → 4 欄，360 dp → 3 欄）', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(749, 1200);
+
+    final client = FakeCloudStorageClient(
+      folderContents: {
+        null: const CloudFolderListing(entries: [folderEntry, fileEntryNoThumbnail]),
+      },
+    );
+    await pumpScreen(tester, client: client);
+
+    int currentCrossAxisCount() {
+      final grid = tester.widget<GridView>(find.byType(GridView));
+      final delegate = grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+      return delegate.crossAxisCount;
+    }
+
+    expect(currentCrossAxisCount(), 4);
+
+    tester.view.physicalSize = const Size(360, 1200);
+    await tester.pump();
+    expect(currentCrossAxisCount(), 3);
+  });
 }
 
 class _ThrowingCloudStorageClient extends FakeCloudStorageClient {

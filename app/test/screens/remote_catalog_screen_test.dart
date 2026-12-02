@@ -1920,4 +1920,27 @@ void main() {
       expect(loadMore, findsNothing);
     });
   });
+
+  testWidgets('格狀欄數依可用寬度決定（749 dp → 4 欄，360 dp → 3 欄）', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(749, 1200);
+
+    final opds = FakeOpdsClient(
+      feeds: {server.baseUrl: const OpdsFeed(title: '根', entries: [entry1])},
+    );
+    await pumpScreen(tester, opdsClient: opds);
+
+    int currentCrossAxisCount() {
+      final grid = tester.widget<GridView>(find.byType(GridView));
+      final delegate = grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+      return delegate.crossAxisCount;
+    }
+
+    expect(currentCrossAxisCount(), 4);
+
+    tester.view.physicalSize = const Size(360, 1200);
+    await tester.pump();
+    expect(currentCrossAxisCount(), 3);
+  });
 }
