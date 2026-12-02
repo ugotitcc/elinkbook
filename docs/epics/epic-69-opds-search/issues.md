@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 1 | 遠端書庫搜尋（含文件更新） | — | 完成（已合併） | #453 |
 | 2 | （缺陷）E-Ink 往回換頁後「下一頁」失效 | — | 完成（已合併） | #454 |
-| 3 | 分頁可見性：固定換頁區、已載入計數、依寬度決定欄數 | Issue 2 | ready-for-agent | — |
+| 3 | 分頁可見性：固定換頁區、已載入計數、依寬度決定欄數 | Issue 2 | 完成（待 PR） | — |
 
 兩張沒有功能依賴，但都會改到 `opds_http_client.dart` 的 `fetchFeed()` 與 `remote_catalog_screen.dart` 的換頁邏輯，後做的一張須先同步前一張的變更。
 
@@ -42,7 +42,7 @@ Status: ready-for-agent
 
 ## Issue 3：分頁可見性
 
-Status: ready-for-agent
+Status: 完成（待 PR）
 
 **現象**（2026-12-02 在 WAVE 實機重現）：OPDShelf「All books by title」每頁 50 本，伺服器與解析都正常，但使用者回報「沒有分頁」「按載入更多不會載入新書」。原因在畫面：
 - 換頁鈕放在 `ListView` 最底，排在 50 本封面之後。WAVE（1404 px 寬、300 dpi）一列 3 本，每格約 780 px 高，約 13,000 px，要連捲約 25 次才看到。
@@ -52,7 +52,7 @@ Status: ready-for-agent
 - 底端區釘在畫面底部，兩種模式都有。
 - 清單頭部（跟著捲動）：一般模式顯示計數；E-Ink 模式顯示上一頁／下一頁與範圍。
 - 計數：有 `totalResults` 顯示「已載入 50 / 752」，沒有顯示「已載入 50 本」；E-Ink 有 `startIndex` 與 `totalResults` 時顯示「51–100 / 752」，沒有就不顯示。
-- `OpdsFeed` 加讀 `opensearch:totalResults`、`startIndex`、`itemsPerPage`。
+- `OpdsFeed` 加讀 `opensearch:totalResults`、`startIndex`。
 - 欄數：目標格寬 180 dp，至少 3 欄；遠端書庫目錄與雲端瀏覽畫面共用同一個計算函式。
 - 四語系 l10n 字串。
 
