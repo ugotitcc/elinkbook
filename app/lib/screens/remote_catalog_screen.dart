@@ -87,6 +87,8 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
   final List<OpdsEntry> _entries = [];
   String? _nextUrl;
   String? _prevUrl;
+  int? _totalResults;
+  int? _startIndex;
   OpdsSearchTemplate? _searchTemplate;
   String? _searchDescriptionUrl;
   bool _fetchingSearch = false;
@@ -158,6 +160,8 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
           ..addAll(feed.entries);
         _nextUrl = feed.nextUrl;
         _prevUrl = feed.prevUrl;
+        _totalResults = feed.totalResults;
+        _startIndex = feed.startIndex;
         _searchTemplate = feed.searchTemplate;
         _searchDescriptionUrl = feed.searchDescriptionUrl;
         _loading = false;
@@ -196,6 +200,7 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
             feed.nextUrl != null && _loadedFeedUrls.contains(feed.nextUrl)
                 ? null
                 : feed.nextUrl;
+        _totalResults = feed.totalResults ?? _totalResults;
         _searchTemplate ??= feed.searchTemplate;
         _searchDescriptionUrl ??= feed.searchDescriptionUrl;
         _loadingMore = false;
@@ -239,6 +244,8 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
           ..addAll(feed.entries);
         _nextUrl = feed.nextUrl;
         _prevUrl = feed.prevUrl;
+        _totalResults = feed.totalResults;
+        _startIndex = feed.startIndex;
         _searchTemplate = feed.searchTemplate;
         _searchDescriptionUrl = feed.searchDescriptionUrl;
         _selectedRemoteBookIds.clear();
@@ -477,62 +484,93 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
     final l10n = AppLocalizations.of(context)!;
     final isEmptySearch =
         widget.searchQuery != null && _entries.isEmpty && _navigationLinks.isEmpty;
-    return ListView(
-      controller: _scrollController,
-      children: [
-        if (isEmptySearch)
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Center(
-              child: Text(
-                l10n.remoteCatalogSearchEmptyMessage(widget.searchQuery!),
-                key: const Key('remote_catalog_search_empty_text'),
-                textAlign: TextAlign.center,
-              ),
+    final header = _buildPaginationHeader();
+    final bottomBar = _buildPaginationBottomBar();
+    return SafeArea(
+      top: false,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              controller: _scrollController,
+              children: [
+                ?header,
+                if (isEmptySearch)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: Text(
+                        l10n.remoteCatalogSearchEmptyMessage(widget.searchQuery!),
+                        key: const Key('remote_catalog_search_empty_text'),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                for (final link in _navigationLinks)
+                  ListTile(
+                    key: Key('remote_catalog_nav_${link.href}'),
+                    leading: const Icon(Icons.folder),
+                    title: Text(link.title),
+                    onTap: () => _openSubsection(link),
+                  ),
+                if (_navigationLinks.isNotEmpty && _entries.isNotEmpty) const Divider(),
+                LayoutBuilder(
+                  builder: (context, constraints) => GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: adaptiveGridColumns(width: constraints.maxWidth),
+                      childAspectRatio: 0.6,
+                    ),
+                    itemCount: _entries.length,
+                    itemBuilder: (context, index) => _buildEntryTile(_entries[index]),
+                  ),
+                ),
+              ],
             ),
           ),
-        for (final link in _navigationLinks)
-          ListTile(
-            key: Key('remote_catalog_nav_${link.href}'),
-            leading: const Icon(Icons.folder),
-            title: Text(link.title),
-            onTap: () => _openSubsection(link),
-          ),
-        if (_navigationLinks.isNotEmpty && _entries.isNotEmpty) const Divider(),
-        LayoutBuilder(
-          builder: (context, constraints) => GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: adaptiveGridColumns(width: constraints.maxWidth),
-              childAspectRatio: 0.6,
-            ),
-            itemCount: _entries.length,
-            itemBuilder: (context, index) => _buildEntryTile(_entries[index]),
-          ),
-        ),
-        _buildPaginationControls(),
-      ],
+          ?bottomBar,
+        ],
+      ),
     );
   }
 
-  Widget _buildPaginationControls() {
+  /// 清單頭部（跟著清單捲動）：一般模式顯示已載入計數；E-Ink 模式顯示
+  /// 上一頁／下一頁與可選的本頁範圍文字（以 [Wrap] 排版避免窄螢幕溢位）。
+  Widget? _buildPaginationHeader() {
     final l10n = AppLocalizations.of(context)!;
     if (widget.isEinkMode) {
-      if (_prevUrl == null && _nextUrl == null) return const SizedBox.shrink();
+      if (_prevUrl == null && _nextUrl == null) return null;
+      final String? rangeText;
+      if (_startIndex != null && _totalResults != null && _entries.isNotEmpty) {
+        final end = _startIndex! + _entries.length - 1;
+        rangeText = end <= _totalResults!
+            ? l10n.remoteCatalogEinkRange(_startIndex!, end, _totalResults!)
+            : null;
+      } else {
+        rangeText = null;
+      }
       return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
           children: [
             OutlinedButton(
-              key: const Key('remote_catalog_eink_prev_page_button'),
+              key: const Key('remote_catalog_eink_prev_page_button_top'),
               onPressed: _prevUrl == null || _loadingMore ? null : () => _goToPage(_prevUrl!),
               child: Text(l10n.remoteCatalogEinkPrevPageButton),
             ),
-            const SizedBox(width: 16),
+            if (rangeText != null)
+              Text(
+                rangeText,
+                key: const Key('remote_catalog_eink_range_text'),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             OutlinedButton(
-              key: const Key('remote_catalog_eink_next_page_button'),
+              key: const Key('remote_catalog_eink_next_page_button_top'),
               onPressed: _nextUrl == null || _loadingMore ? null : () => _goToPage(_nextUrl!),
               child: Text(l10n.remoteCatalogEinkNextPageButton),
             ),
@@ -540,22 +578,79 @@ class _RemoteCatalogScreenState extends State<RemoteCatalogScreen> {
         ),
       );
     }
-    if (_nextUrl == null) return const SizedBox.shrink();
+
+    if (_entries.isEmpty || (_nextUrl == null && _loadedFeedUrls.length <= 1)) {
+      return null;
+    }
+    final countText = _totalResults != null && _totalResults! >= _entries.length
+        ? l10n.remoteCatalogLoadedCountWithTotal(_entries.length, _totalResults!)
+        : l10n.remoteCatalogLoadedCount(_entries.length);
     return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Center(
-        child: OutlinedButton(
-          key: const Key('remote_catalog_load_more_button'),
-          onPressed: _loadingMore ? null : _loadMore,
-          child: _loadingMore
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.remoteCatalogLoadMoreButton),
-        ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Text(
+        countText,
+        key: const Key('remote_catalog_loaded_count_text'),
+        style: Theme.of(context).textTheme.bodyMedium,
       ),
+    );
+  }
+
+  /// 釘在畫面底部的換頁區（不隨清單捲動），上緣以 [Divider] 與清單區隔。
+  Widget? _buildPaginationBottomBar() {
+    final l10n = AppLocalizations.of(context)!;
+    if (widget.isEinkMode) {
+      if (_prevUrl == null && _nextUrl == null) return null;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  key: const Key('remote_catalog_eink_prev_page_button'),
+                  onPressed:
+                      _prevUrl == null || _loadingMore ? null : () => _goToPage(_prevUrl!),
+                  child: Text(l10n.remoteCatalogEinkPrevPageButton),
+                ),
+                OutlinedButton(
+                  key: const Key('remote_catalog_eink_next_page_button'),
+                  onPressed:
+                      _nextUrl == null || _loadingMore ? null : () => _goToPage(_nextUrl!),
+                  child: Text(l10n.remoteCatalogEinkNextPageButton),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    if (_nextUrl == null) return null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Divider(height: 1),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Center(
+            child: OutlinedButton(
+              key: const Key('remote_catalog_load_more_button'),
+              onPressed: _loadingMore ? null : _loadMore,
+              child: _loadingMore
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l10n.remoteCatalogLoadMoreButton),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

@@ -1943,4 +1943,395 @@ void main() {
     await tester.pump();
     expect(currentCrossAxisCount(), 3);
   });
+
+  group('分頁可見性', () {
+    const page1Url = 'http://192.168.1.100:8080/opds/p1';
+    const page2Url = 'http://192.168.1.100:8080/opds/p2';
+    const page3Url = 'http://192.168.1.100:8080/opds/p3';
+    const page4Url = 'http://192.168.1.100:8080/opds/p4';
+
+    final loadedCount = find.byKey(const Key('remote_catalog_loaded_count_text'));
+    final loadMore = find.byKey(const Key('remote_catalog_load_more_button'));
+    final einkRange = find.byKey(const Key('remote_catalog_eink_range_text'));
+    final einkPrevTop =
+        find.byKey(const Key('remote_catalog_eink_prev_page_button_top'));
+    final einkNextTop =
+        find.byKey(const Key('remote_catalog_eink_next_page_button_top'));
+    final einkPrevBottom =
+        find.byKey(const Key('remote_catalog_eink_prev_page_button'));
+    final einkNextBottom =
+        find.byKey(const Key('remote_catalog_eink_next_page_button'));
+
+    List<OpdsEntry> books(int from, int count) => [
+          for (var i = from; i < from + count; i++)
+            OpdsEntry(
+              remoteBookId: 'book-$i',
+              title: '書本 $i',
+              acquisitions: [
+                OpdsAcquisition(
+                  href: 'http://192.168.1.100:8080/dl/$i.epub',
+                  format: BookFileFormat.epub,
+                ),
+              ],
+            ),
+        ];
+
+    OpdsFeed feed({
+      required List<OpdsEntry> entries,
+      String? prevUrl,
+      String? nextUrl,
+      int? totalResults,
+      int? startIndex,
+    }) =>
+        OpdsFeed(
+          title: '目錄',
+          entries: entries,
+          prevUrl: prevUrl,
+          nextUrl: nextUrl,
+          totalResults: totalResults,
+          startIndex: startIndex,
+        );
+
+    testWidgets('有總數：頭部顯示「已載入 12 / 40」，按載入更多後變「已載入 24 / 40」',
+        (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        server.baseUrl: feed(
+          entries: books(1, 12),
+          nextUrl: page2Url,
+          totalResults: 40,
+        ),
+        page2Url: feed(
+          entries: books(13, 12),
+          nextUrl: page3Url,
+          totalResults: 40,
+        ),
+      });
+      await pumpScreen(tester, opdsClient: opds);
+
+      expect(loadedCount, findsOneWidget);
+      expect(tester.widget<Text>(loadedCount).data, '已載入 12 / 40');
+
+      await tester.tap(loadMore);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Text>(loadedCount).data, '已載入 24 / 40');
+    });
+
+    testWidgets('沒有總數（Calibre）：顯示「已載入 12 本」', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        server.baseUrl: feed(entries: books(1, 12), nextUrl: page2Url),
+      });
+      await pumpScreen(tester, opdsClient: opds);
+
+      expect(loadedCount, findsOneWidget);
+      expect(tester.widget<Text>(loadedCount).data, '已載入 12 本');
+    });
+
+    testWidgets('totalResults 小於已載入本數：不顯示總數', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        server.baseUrl: feed(
+          entries: books(1, 12),
+          nextUrl: page2Url,
+          totalResults: 20,
+        ),
+        page2Url: feed(
+          entries: books(13, 12),
+          totalResults: 20,
+        ),
+      });
+      await pumpScreen(tester, opdsClient: opds);
+      await tester.tap(loadMore);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Text>(loadedCount).data, '已載入 24 本');
+    });
+
+    testWidgets('只有一頁：沒有計數也沒有底端區', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        server.baseUrl: feed(entries: books(1, 5), totalResults: 5),
+      });
+      await pumpScreen(tester, opdsClient: opds);
+
+      expect(loadedCount, findsNothing);
+      expect(loadMore, findsNothing);
+    });
+
+    testWidgets('載入更多最後一頁後頭部仍顯示，底端鈕消失', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        server.baseUrl: feed(
+          entries: books(1, 12),
+          nextUrl: page2Url,
+          totalResults: 24,
+        ),
+        page2Url: feed(
+          entries: books(13, 12),
+          totalResults: 24,
+        ),
+      });
+      await pumpScreen(tester, opdsClient: opds);
+      await tester.tap(loadMore);
+      await tester.pumpAndSettle();
+
+      expect(loadedCount, findsOneWidget);
+      expect(tester.widget<Text>(loadedCount).data, '已載入 24 / 24');
+      expect(loadMore, findsNothing);
+    });
+
+    testWidgets('載入更多後捲動位置不變', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        server.baseUrl: feed(
+          entries: books(1, 12),
+          nextUrl: page2Url,
+          totalResults: 40,
+        ),
+        page2Url: feed(
+          entries: books(13, 12),
+          nextUrl: page3Url,
+          totalResults: 40,
+        ),
+      });
+      await pumpScreen(tester, opdsClient: opds);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      final pixelsBefore =
+          tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+      expect(pixelsBefore, greaterThan(0));
+
+      await tester.tap(loadMore);
+      await tester.pumpAndSettle();
+
+      final pixelsAfter =
+          tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+      expect(pixelsAfter, pixelsBefore);
+    });
+
+    testWidgets('底端區不隨清單捲動', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        server.baseUrl: feed(
+          entries: books(1, 12),
+          nextUrl: page2Url,
+          totalResults: 40,
+        ),
+      });
+      await pumpScreen(tester, opdsClient: opds);
+
+      final posBefore = tester.getTopLeft(loadMore);
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      final scrolled =
+          tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+      expect(scrolled, greaterThan(0));
+
+      expect(tester.getTopLeft(loadMore), posBefore);
+    });
+
+    testWidgets('載入更多失敗：計數不變，鈕可重按', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        server.baseUrl: feed(
+          entries: books(1, 12),
+          nextUrl: page2Url,
+          totalResults: 40,
+        ),
+      });
+      await pumpScreen(tester, opdsClient: opds);
+
+      opds.fetchFeedError = StateError('boom');
+      await tester.tap(loadMore);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Text>(loadedCount).data, '已載入 12 / 40');
+      expect(loadMore, findsOneWidget);
+      expect(tester.widget<OutlinedButton>(loadMore).onPressed, isNotNull);
+    });
+
+    testWidgets('頭部與底端都有上一頁／下一頁，範圍文字「51–100 / 752」', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        page2Url: feed(
+          entries: books(51, 50),
+          prevUrl: page1Url,
+          nextUrl: page3Url,
+          totalResults: 752,
+          startIndex: 51,
+        ),
+      });
+      await pumpScreen(
+        tester,
+        opdsClient: opds,
+        feedUrl: page2Url,
+        isEinkMode: true,
+      );
+
+      expect(einkPrevTop, findsOneWidget);
+      expect(einkNextTop, findsOneWidget);
+      expect(einkPrevBottom, findsOneWidget);
+      expect(einkNextBottom, findsOneWidget);
+      expect(einkRange, findsOneWidget);
+      expect(tester.widget<Text>(einkRange).data, '51–100 / 752');
+    });
+
+    testWidgets('沒有 startIndex（Calibre）：不顯示範圍文字，按鈕仍在', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        page2Url: feed(
+          entries: books(31, 30),
+          prevUrl: page1Url,
+          nextUrl: page3Url,
+        ),
+      });
+      await pumpScreen(
+        tester,
+        opdsClient: opds,
+        feedUrl: page2Url,
+        isEinkMode: true,
+      );
+
+      expect(einkRange, findsNothing);
+      expect(einkPrevTop, findsOneWidget);
+      expect(einkNextTop, findsOneWidget);
+      expect(einkPrevBottom, findsOneWidget);
+      expect(einkNextBottom, findsOneWidget);
+    });
+
+    testWidgets('點頭部按鈕可換頁', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        page2Url: feed(
+          entries: books(11, 2),
+          prevUrl: page1Url,
+          nextUrl: page3Url,
+        ),
+        page3Url: feed(
+          entries: books(21, 2),
+          prevUrl: page2Url,
+          nextUrl: page4Url,
+        ),
+      });
+      await pumpScreen(
+        tester,
+        opdsClient: opds,
+        feedUrl: page2Url,
+        isEinkMode: true,
+      );
+
+      expect(find.byKey(const Key('remote_catalog_entry_book-11')), findsOneWidget);
+
+      await tester.tap(einkNextTop);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('remote_catalog_entry_book-21')), findsOneWidget);
+      expect(find.byKey(const Key('remote_catalog_entry_book-11')), findsNothing);
+      expect(opds.fetchFeedCalls, [page2Url, page3Url]);
+
+      await tester.tap(einkPrevTop);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('remote_catalog_entry_book-11')), findsOneWidget);
+      expect(opds.fetchFeedCalls, [page2Url, page3Url, page2Url]);
+    });
+
+    testWidgets('換頁載入中：頭尾 4 顆按鈕同時停用，完成後恢復', (tester) async {
+      final completer = Completer<void>();
+      final opds = FakeOpdsClient(feeds: {
+        page2Url: feed(
+          entries: books(11, 2),
+          prevUrl: page1Url,
+          nextUrl: page3Url,
+        ),
+        page3Url: feed(
+          entries: books(21, 2),
+          prevUrl: page2Url,
+          nextUrl: page4Url,
+        ),
+      });
+      await pumpScreen(
+        tester,
+        opdsClient: opds,
+        feedUrl: page2Url,
+        isEinkMode: true,
+      );
+
+      List<VoidCallback?> buttonCallbacks() => [
+            tester.widget<OutlinedButton>(einkPrevTop).onPressed,
+            tester.widget<OutlinedButton>(einkNextTop).onPressed,
+            tester.widget<OutlinedButton>(einkPrevBottom).onPressed,
+            tester.widget<OutlinedButton>(einkNextBottom).onPressed,
+          ];
+
+      expect(buttonCallbacks(), everyElement(isNotNull));
+
+      opds.fetchFeedPendingCompleter = completer;
+      await tester.tap(einkNextBottom);
+      await tester.pump();
+      expect(buttonCallbacks(), everyElement(isNull));
+
+      completer.complete();
+      await tester.pumpAndSettle();
+      expect(buttonCallbacks(), everyElement(isNotNull));
+    });
+
+    testWidgets('換頁失敗後頭尾按鈕恢復可按', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        page2Url: feed(
+          entries: books(11, 2),
+          prevUrl: page1Url,
+          nextUrl: page3Url,
+        ),
+      });
+      await pumpScreen(
+        tester,
+        opdsClient: opds,
+        feedUrl: page2Url,
+        isEinkMode: true,
+      );
+
+      opds.fetchFeedError = StateError('boom');
+      await tester.tap(einkNextBottom);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<OutlinedButton>(einkPrevTop).onPressed, isNotNull);
+      expect(tester.widget<OutlinedButton>(einkNextTop).onPressed, isNotNull);
+      expect(tester.widget<OutlinedButton>(einkPrevBottom).onPressed, isNotNull);
+      expect(tester.widget<OutlinedButton>(einkNextBottom).onPressed, isNotNull);
+    });
+
+    testWidgets('360 dp 寬＋英文介面：E-Ink 頭部不溢位', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(360, 800);
+
+      final opds = FakeOpdsClient(feeds: {
+        page2Url: feed(
+          entries: books(51, 50),
+          prevUrl: page1Url,
+          nextUrl: page3Url,
+          totalResults: 752,
+          startIndex: 51,
+        ),
+      });
+      await pumpScreen(
+        tester,
+        opdsClient: opds,
+        feedUrl: page2Url,
+        isEinkMode: true,
+        locale: const Locale('en'),
+      );
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('英文介面：Loaded 12 / 40', (tester) async {
+      final opds = FakeOpdsClient(feeds: {
+        server.baseUrl: feed(
+          entries: books(1, 12),
+          nextUrl: page2Url,
+          totalResults: 40,
+        ),
+      });
+      await pumpScreen(
+        tester,
+        opdsClient: opds,
+        locale: const Locale('en'),
+      );
+
+      expect(loadedCount, findsOneWidget);
+      expect(tester.widget<Text>(loadedCount).data, 'Loaded 12 / 40');
+    });
+  });
 }

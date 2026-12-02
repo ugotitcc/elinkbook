@@ -1877,6 +1877,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteCatalogLoadMoreButton => '載入更多';
 
   @override
+  String remoteCatalogLoadedCountWithTotal(int loaded, int total) {
+    return '已載入 $loaded / $total';
+  }
+
+  @override
+  String remoteCatalogLoadedCount(int loaded) {
+    return '已載入 $loaded 本';
+  }
+
+  @override
+  String remoteCatalogEinkRange(int start, int end, int total) {
+    return '$start–$end / $total';
+  }
+
+  @override
   String get remoteCatalogDuplicateDialogTitle => '重複的書籍';
 
   @override
@@ -4745,6 +4760,21 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get remoteCatalogLoadMoreButton => '载入更多';
 
   @override
+  String remoteCatalogLoadedCountWithTotal(int loaded, int total) {
+    return '已载入 $loaded / $total';
+  }
+
+  @override
+  String remoteCatalogLoadedCount(int loaded) {
+    return '已载入 $loaded 本';
+  }
+
+  @override
+  String remoteCatalogEinkRange(int start, int end, int total) {
+    return '$start–$end / $total';
+  }
+
+  @override
   String get remoteCatalogDuplicateDialogTitle => '重复的书籍';
 
   @override
@@ -7611,6 +7641,21 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get remoteCatalogLoadMoreButton => '載入更多';
+
+  @override
+  String remoteCatalogLoadedCountWithTotal(int loaded, int total) {
+    return '已載入 $loaded / $total';
+  }
+
+  @override
+  String remoteCatalogLoadedCount(int loaded) {
+    return '已載入 $loaded 本';
+  }
+
+  @override
+  String remoteCatalogEinkRange(int start, int end, int total) {
+    return '$start–$end / $total';
+  }
 
   @override
   String get remoteCatalogDuplicateDialogTitle => '重複的書籍';

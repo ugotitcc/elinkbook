@@ -3383,6 +3383,24 @@ abstract class AppLocalizations {
   /// **'載入更多'**
   String get remoteCatalogLoadMoreButton;
 
+  /// 遠端書庫一般模式清單頭部顯示的已載入書目與總數
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'已載入 {loaded} / {total}'**
+  String remoteCatalogLoadedCountWithTotal(int loaded, int total);
+
+  /// 遠端書庫一般模式清單頭部顯示的已載入書目數（無總數時）
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'已載入 {loaded} 本'**
+  String remoteCatalogLoadedCount(int loaded);
+
+  /// 遠端書庫 E-Ink 模式清單頭部顯示的目前頁書目範圍與總數
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'{start}–{end} / {total}'**
+  String remoteCatalogEinkRange(int start, int end, int total);
+
   /// 重複匯入確認彈窗標題
   ///
   /// In zh_TW, this message translates to:

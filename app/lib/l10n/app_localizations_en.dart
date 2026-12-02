@@ -1951,6 +1951,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remoteCatalogLoadMoreButton => 'Load More';
 
   @override
+  String remoteCatalogLoadedCountWithTotal(int loaded, int total) {
+    return 'Loaded $loaded / $total';
+  }
+
+  @override
+  String remoteCatalogLoadedCount(int loaded) {
+    return 'Loaded $loaded';
+  }
+
+  @override
+  String remoteCatalogEinkRange(int start, int end, int total) {
+    return '$start–$end / $total';
+  }
+
+  @override
   String get remoteCatalogDuplicateDialogTitle => 'Duplicate Book';
 
   @override
