@@ -268,7 +268,7 @@ flutter test
 
 Expected: `No issues found!`、腳本 `PASS`、`All tests passed!`。完整 `flutter test` 若受本機記憶體限制，沿用 Issue 2 的做法分批互不重疊執行並記錄各批數字。
 
-- [ ] **Step 4：WAVE 實機確認**
+- [x] **Step 4：WAVE 實機確認**
 
 建置並安裝：`flutter build apk --debug`，再用 `adb -s <device-id> install -r build/app/outputs/flutter-apk/app-debug.apk`（不可用 `flutter install`）。逐項記錄通過或看到的現象：
 

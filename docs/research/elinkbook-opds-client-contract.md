@@ -28,7 +28,7 @@
 | `<feed>` | 根元素 | 必要 | 直接取 `document.rootElement`，不驗證元素名稱是否為 `feed` | `opds_feed_parser.dart:34` |
 | `<feed>` | `<title>` | 建議 | 缺失或空白時退回 `feedUri.toString()` | `opds_feed_parser.dart:36, 196-201` |
 | `<feed>` | `<link rel="next">` | 分頁選用 | 經 `Uri.resolve()` 轉為絕對 URL | `opds_feed_parser.dart:47` |
-| `<feed>` | `<link rel="previous">` 或 `rel="prev"` | 分頁選用 | 兩者皆支援；供 E-Ink 模式「上一頁」使用 | `opds_feed_parser.dart:48`、`remote_catalog_screen.dart:540-631` |
+| `<feed>` | `<link rel="previous">` 或 `rel="prev"` | 分頁選用 | 兩者皆支援；供 E-Ink 模式「上一頁」使用 | `opds_feed_parser.dart:48`、`remote_catalog_screen.dart:540-655` |
 | `<feed>` | `<link rel="subsection">` | 導覽選用 | 支援 Calibre 根目錄模式；標題取 `title` 屬性，缺則用本地化後備文字 | `opds_feed_parser.dart:51-57` |
 | `<feed>` | `<link rel="search">` | 搜尋選用 | 支援直接樣板與 OpenSearch 描述文件（詳見第 1.6 節） | `opds_feed_parser.dart:58-75` |
 | `<feed>` | `opensearch:totalResults`／`opensearch:startIndex` | 分頁選用 | 以命名空間網址 `http://a9.com/-/spec/opensearch/1.1/` 比對，不依賴前綴；`totalResults >= 0`、`startIndex >= 1`，其餘為 `null`；缺少時畫面只顯示「已載入 N 本」 | `opds_feed_parser.dart:24, 125-126, 142-148` |
@@ -57,7 +57,7 @@
 - 防護位於 `RemoteCatalogScreen._loadMore()`（`app/lib/screens/remote_catalog_screen.dart:81-83, 178-215`），已載入網址集合 `_loadedFeedUrls` 屬於單一畫面實例，初始含本畫面首頁網址。
 - 「載入更多」模式下，若 `next` 指回首頁或已載入頁，視為分頁結束並隱藏按鈕（服務端最後一頁不應發出指回第一頁或本頁的 `rel="next"`）。
   - 例外：首頁的 `next` 指向自己時，按鈕仍會先顯示。使用者按下後，畫面不發請求，按鈕直接消失，書目不重複。
-- E-Ink 離散換頁（`remote_catalog_screen.dart:224-265, 540-631`）為整頁替換，不套用防護；服務端提供標準 `rel="next"` 與 `rel="previous"`（或 `rel="prev"`）。
+- E-Ink 離散換頁（`remote_catalog_screen.dart:224-265, 540-655`）為整頁替換，不套用防護；服務端提供標準 `rel="next"` 與 `rel="previous"`（或 `rel="prev"`）。
 - **分頁區版面**：一般模式的底端區固定在畫面底部（不隨清單捲動），頭部已載入計數跟著清單捲動；E-Ink 模式在清單頭部（含可選的本頁範圍文字）與畫面底端各有一組上一頁／下一頁按鈕（`remote_catalog_screen.dart:540-655`）。
 
 ### 1.6 搜尋宣告（`rel="search"` 與 OpenSearch 1.1）
