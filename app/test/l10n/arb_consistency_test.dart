@@ -11,6 +11,7 @@ const Map<String, String> _enAllowlist = {
   'settingsLanguageZhTW': '語言選單中各語言的自稱，刻意不翻譯（zh_TW 與 en 皆為「正體中文」）',
   'settingsLanguageZhCN': '語言選單中各語言的自稱，刻意不翻譯（zh_TW 與 en 皆為「简体中文」）',
   'settingsLanguageEn': '語言選單中各語言的自稱，刻意不翻譯（zh_TW 與 en 皆為「English」）',
+  'remoteCatalogEinkRange': '純數字與符號組成的頁數範圍格式（{start}–{end} / {total}），四語系刻意相同',
 };
 
 void main() {
