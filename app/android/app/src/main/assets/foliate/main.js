@@ -409,6 +409,24 @@ function markNoIndentParagraphs(doc, prefs) {
 }
 
 /**
+ * 橫排：讓文字距視窗左/右緣恰為 [left]/[right] px（見 applyPreferences 的說明）。
+ * Paginator 的 gap 是「容器寬」的百分比（px = g/(1-g)*size），先以視窗寬換算，
+ * 再用實測容器寬修正一次（容器寬會因 max-inline-size 上限而小於視窗寬）。
+ */
+function applyHorizontalSideMargins(renderer, left, right) {
+  const gapPx = 2 * Math.min(left, right)
+  const toPercent = (size) => (100 * gapPx) / (size + gapPx)
+  const hostWidth = renderer.getBoundingClientRect().width
+  renderer.setAttribute('margin-left', `${2 * left - gapPx}px`)
+  renderer.setAttribute('margin-right', `${2 * right - gapPx}px`)
+  renderer.setAttribute('gap', `${toPercent(hostWidth)}%`)
+  const containerWidth = renderer.shadowRoot?.getElementById('container')?.getBoundingClientRect().width
+  if (containerWidth && Math.abs(containerWidth - hostWidth) > 0.5) {
+    renderer.setAttribute('gap', `${toPercent(containerWidth)}%`)
+  }
+}
+
+/**
  * 依目前偏好 [prefs] 產生要疊加在書本樣式之上的覆蓋 CSS 文字（透過
  * Paginator.setStyles() 的第二個陣列元素套用，見 Global Constraints）。
  * `publisherStyles === false` 時改用萬用選取器 `*`，讓覆蓋規則的優先度
@@ -733,8 +751,25 @@ window.applyPreferences = function (prefs) {
   // 滑桿的既有預設常數（_defaultMarginLeft/_defaultMarginRight）。
   const marginLeftPx = typeof prefs.marginLeft === 'number' ? prefs.marginLeft : 24
   const marginRightPx = typeof prefs.marginRight === 'number' ? prefs.marginRight : 24
-  view.renderer.setAttribute('margin-left', `${marginLeftPx}px`)
-  view.renderer.setAttribute('margin-right', `${marginRightPx}px`)
+  // /diagnose（2026-12-02，左右邊界滑桿改成實際邊距）：橫排時 Paginator 的實際
+  // 左右留白是 `margin/2 + gap/2`（gap 預設為容器寬的 7%），滑桿值只落實約一半。
+  // 且 `margin` 同時是 grid 兩側軌道寬，直接放大成 2 倍在手機寬度會讓軌道超出
+  // 視窗、翻頁欄距錯位。改由 `gap` 提供共同邊距、`margin` 只補左右差額，使留白
+  // 恰為滑桿值。直排的左右邊距本來就等於 margin，維持原作法。
+  if (currentWritingMode === 'vertical') {
+    view.renderer.setAttribute('gap', '7%')
+    view.renderer.setAttribute('margin-left', `${marginLeftPx}px`)
+    view.renderer.setAttribute('margin-right', `${marginRightPx}px`)
+  } else {
+    applyHorizontalSideMargins(view.renderer, marginLeftPx, marginRightPx)
+    // 多欄（雙欄）時文字外緣由外側 grid 軌道與欄寬上限共同決定，公式與單欄不同；
+    // 退回原行為（保留左右不對稱的既有語意），欄數變動時 ResizeObserver 會重新套用。
+    if (view.renderer.columnCount > 1) {
+      view.renderer.setAttribute('gap', '7%')
+      view.renderer.setAttribute('margin-left', `${marginLeftPx}px`)
+      view.renderer.setAttribute('margin-right', `${marginRightPx}px`)
+    }
+  }
   view.renderer.setStyles([fontFaceCss, buildOverrideCss(prefs)])
 
   // epic-65 Issue 3：重標已載入章節的「不縮排」段落。必須在 setStyles() 之後
