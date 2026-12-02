@@ -148,6 +148,38 @@ async function main() {
       listPaddingAfterToggle === '40px',
       `實際值＝${listPaddingAfterToggle}`,
     )
+
+    // /diagnose（2026-12-02，馬斯克寶典「停用書本 CSS 仍無法套用上下左右邊界」）：
+    // Paginator 把邊界以非 important 的 inline padding 寫在 <html> 上，
+    // 原本的 `* { padding: 0 !important }` 連 <html> 一起清掉，導致停用
+    // 書本 CSS 後使用者的四邊邊界設定完全無效。
+    await page.evaluate(() => window.applyPreferences({
+      writingMode: 'horizontal', fontSize: 1.0, lineHeight: 1.0,
+      paragraphSpacing: 1.0, marginTop: 40, marginBottom: 56,
+      marginLeft: 60, marginRight: 60, pageTurnMode: 'paginated',
+      columnMode: 'auto', columnSize: 720, publisherStyles: false,
+    }))
+    await new Promise((r) => setTimeout(r, 400))
+    const htmlPadding = await page.evaluate(() => {
+      const container = document.querySelector('foliate-view')?.renderer?.shadowRoot?.getElementById('container')
+      for (const iframe of container?.querySelectorAll('iframe') ?? []) {
+        const doc = iframe.contentDocument
+        if (!doc?.querySelector('.content')) continue
+        const cs = doc.defaultView.getComputedStyle(doc.documentElement)
+        return { top: cs.paddingTop, bottom: cs.paddingBottom, left: cs.paddingLeft }
+      }
+      return null
+    })
+    report(
+      '停用書本 CSS 後，<html> 的上/下邊界 padding 應為設定值 40px/56px（Paginator 套用的邊界不得被清掉）',
+      htmlPadding?.top === '40px' && htmlPadding?.bottom === '56px',
+      `實際值＝${JSON.stringify(htmlPadding)}`,
+    )
+    report(
+      '停用書本 CSS 後，<html> 的左邊界 padding 應明顯大於 0（邊界滑桿 60px 有效）',
+      parseFloat(htmlPadding?.left) >= 20,
+      `實際值＝${JSON.stringify(htmlPadding)}`,
+    )
   } finally {
     await browser.close()
   }
