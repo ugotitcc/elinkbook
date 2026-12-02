@@ -456,4 +456,88 @@ void main() {
       expect(feed.navigationLinks, isEmpty);
     });
   });
+
+  group('opensearch 分頁中繼資料', () {
+    test('讀取 opensearch:totalResults 與 startIndex', () {
+      const xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">
+  <title>OPDShelf</title>
+  <opensearch:totalResults>752</opensearch:totalResults>
+  <opensearch:startIndex>51</opensearch:startIndex>
+</feed>''';
+      final feed = parser.parse(xml, feedUri, fallbackTitles: _zhFallback);
+      expect(feed.totalResults, 752);
+      expect(feed.startIndex, 51);
+    });
+
+    test('opensearch 前綴不同（os:）仍可解析', () {
+      const xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:os="http://a9.com/-/spec/opensearch/1.1/">
+  <title>OPDShelf</title>
+  <os:totalResults>752</os:totalResults>
+  <os:startIndex>51</os:startIndex>
+</feed>''';
+      final feed = parser.parse(xml, feedUri, fallbackTitles: _zhFallback);
+      expect(feed.totalResults, 752);
+      expect(feed.startIndex, 51);
+    });
+
+    test('沒有 opensearch 欄位（Calibre）→ null', () {
+      const xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Calibre</title>
+</feed>''';
+      final feed = parser.parse(xml, feedUri, fallbackTitles: _zhFallback);
+      expect(feed.totalResults, isNull);
+      expect(feed.startIndex, isNull);
+    });
+
+    test('非整數或不合法的值 → null', () {
+      const xmlNonInt = '''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">
+  <title>t</title>
+  <opensearch:totalResults>abc</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+</feed>''';
+      final feed1 = parser.parse(xmlNonInt, feedUri, fallbackTitles: _zhFallback);
+      expect(feed1.totalResults, isNull);
+      expect(feed1.startIndex, isNull);
+
+      const xmlNegative = '''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">
+  <title>t</title>
+  <opensearch:totalResults>-1</opensearch:totalResults>
+</feed>''';
+      final feed2 = parser.parse(xmlNegative, feedUri, fallbackTitles: _zhFallback);
+      expect(feed2.totalResults, isNull);
+    });
+
+    test('命名空間網址不同的同名元素不採用', () {
+      const xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:opensearch="http://example.com/other">
+  <title>t</title>
+  <opensearch:totalResults>752</opensearch:totalResults>
+  <opensearch:startIndex>51</opensearch:startIndex>
+</feed>''';
+      final feed = parser.parse(xml, feedUri, fallbackTitles: _zhFallback);
+      expect(feed.totalResults, isNull);
+      expect(feed.startIndex, isNull);
+    });
+
+    test('OpdsFeed 的 == 與 hashCode 納入 totalResults、startIndex', () {
+      const a = OpdsFeed(title: 't', totalResults: 100, startIndex: 1);
+      const b = OpdsFeed(title: 't', totalResults: 100, startIndex: 1);
+      const diffTotal = OpdsFeed(title: 't', totalResults: 200, startIndex: 1);
+      const diffStart = OpdsFeed(title: 't', totalResults: 100, startIndex: 51);
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(a, isNot(equals(diffTotal)));
+      expect(a, isNot(equals(diffStart)));
+    });
+  });
 }
