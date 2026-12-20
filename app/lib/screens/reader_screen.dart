@@ -91,6 +91,7 @@ import '../reader/layout_preset_flow.dart';
 import 'reader_chrome_bottom_bar.dart';
 import 'reader_feature_dependencies.dart';
 import 'reader_footer.dart';
+import 'reader_jump_back_pill.dart';
 import 'reader_settings_sheet.dart';
 import 'toc_bottom_sheet.dart';
 import 'pdf_search_panel.dart';
@@ -306,6 +307,25 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   // Issue 9；epic-7 Issue 5 擴充為九宮格）與新的 PDF 熱區皆共用同一個
   // 狀態。預設顯示。
   bool _chromeVisible = true;
+  // 書內跳轉返回歷史狀態（epic-70-epub-jump-back Issue 2）：由 Foliate
+  // `onHistoryChanged` 驅動，僅在 Foliate 格式且 `_canGoBack == true` 時顯示
+  // 浮動膠囊；PDF 不顯示。
+  bool _canGoBack = false;
+  int _historyBackCount = 0;
+  static const double _jumpBackFooterInset = 32;
+  static const double _jumpBackGap = 8;
+
+  bool get _showJumpBack =>
+      detectBookFileFormat(_activeFilePath).usesFoliate && _canGoBack;
+
+  void _handleHistoryChanged(bool canGoBack, int backCount) {
+    if (!mounted) return;
+    if (canGoBack == _canGoBack && backCount == _historyBackCount) return;
+    setState(() {
+      _canGoBack = canGoBack;
+      _historyBackCount = backCount;
+    });
+  }
   // CBZ 專屬的 TtsPanel 展開/收合手動旗標（epic-38-reader-chrome-tts-
   // redesign Issue 2）：CBZ 為純圖像格式，_ttsControllerOrNull 刻意不對
   // 它建構（避免白白配置用不到的播放器資源，見該 getter 文件註解），故
@@ -1467,6 +1487,12 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
 
   void _handlePageRendered() {
     if (!mounted) return;
+    if (_canGoBack || _historyBackCount != 0) {
+      setState(() {
+        _canGoBack = false;
+        _historyBackCount = 0;
+      });
+    }
     _openBookFlow.onRendered();
     // epic-6-annotations Issue 3：PDF 書籍開啟成功後載入既有劃線/備註並
     // 送給原生端渲染。與 EPUB 的觸發點（_handleLayoutResolved，見 Issue 2
@@ -2579,12 +2605,47 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
             // 與 TtsPanel 依 TtsController.status 衍生切換，取代 Issue 1
             // 過渡期的 !_ttsMiniPlayerVisible 手動旗標與 TtsMiniPlayer（見
             // _buildBottomChrome 文件註解）。
-            if (format.usesFoliate && _chromeVisible)
+            if (format.usesFoliate && (_chromeVisible || _showJumpBack))
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: _buildBottomChrome(format),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_showJumpBack)
+                      Center(
+                        child: ReaderJumpBackPill(
+                          backCount: _historyBackCount,
+                          onBack: () => _surface.foliate?.goBackHistory(),
+                          onClose: () {
+                            setState(() {
+                              _canGoBack = false;
+                              _historyBackCount = 0;
+                            });
+                            _surface.foliate?.resetHistory();
+                          },
+                          // 固定版面在一般模式使用半透明 black54，但 E-Ink
+                          // 模式須強制使用不透明純色（白底黑字＋2dp 邊框），
+                          // 避免灰階抖動殘影與黑底黑框。
+                          backgroundColor: widget.isEinkMode
+                              ? Theme.of(context).colorScheme.surface
+                              : _themedFabBackgroundColor,
+                          foregroundColor: widget.isEinkMode
+                              ? Theme.of(context).colorScheme.onSurface
+                              : _themedFabIconColor,
+                          isEinkMode: widget.isEinkMode,
+                        ),
+                      ),
+                    if (_showJumpBack) const SizedBox(height: _jumpBackGap),
+                    if (_chromeVisible)
+                      _buildBottomChrome(format)
+                    else
+                      const SizedBox(
+                        height: _jumpBackFooterInset - _jumpBackGap,
+                      ),
+                  ],
+                ),
               ),
             // ── PDF FAB 區塊（epic-24-pdf-engine-rebuild Issue 8）─────
             // 返回已由上方 ReaderChromeTopBar 涵蓋，不再需要獨立的
@@ -3065,6 +3126,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               ? widget.initialJumpTarget?.progression
               : _initialPosition?.progress,
           onNavigationDegraded: _handleNavigationDegraded,
+          onHistoryChanged: _handleHistoryChanged,
           isComicBookHint: format == BookFileFormat.cbz,
           dualPageDirection: resolved.dualPageDirection,
           onLocatorChanged: (info) {
