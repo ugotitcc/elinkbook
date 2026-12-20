@@ -419,6 +419,8 @@ class FoliateReaderView extends StatefulWidget {
   /// （`ReaderScreen`）負責顯示提示；本欄位只回報事實，比照既有
   /// [onLocatorChanged] 的「JS 回報事實、Dart 決定政策」分工。
   final ValueChanged<NavigationDegradedReason>? onNavigationDegraded;
+  /// 書內跳轉歷史狀態變更回呼（epic-70 Issue 1）。
+  final void Function(bool canGoBack, int backCount)? onHistoryChanged;
   final ValueChanged<EpubPositionInfo>? onLocatorChanged;
   final ValueChanged<EpubSelectionInfo>? onSelectionChanged;
   final VoidCallback? onSelectionCleared;
@@ -494,6 +496,7 @@ class FoliateReaderView extends StatefulWidget {
     this.onSelectionCleared,
     this.onTtsHighlightOutOfSafeWindow,
     this.onNavigationDegraded,
+    this.onHistoryChanged,
   });
 
   static void nextPage(GlobalKey<State<FoliateReaderView>> key) {
@@ -512,11 +515,12 @@ class FoliateReaderView extends StatefulWidget {
 
   static void jumpToProgression(
     GlobalKey<State<FoliateReaderView>> key,
-    double progression,
-  ) {
+    double progression, {
+    bool silent = false,
+  }) {
     final state = key.currentState;
     if (state is _FoliateReaderViewState) {
-      state._evaluate('window.jumpToFraction($progression)');
+      state._evaluate(buildJumpToFractionScript(progression, silent: silent));
     }
   }
 
@@ -524,6 +528,7 @@ class FoliateReaderView extends StatefulWidget {
     GlobalKey<State<FoliateReaderView>> key,
     String locatorJson, {
     double? fallbackProgression,
+    bool silent = false,
   }) {
     final state = key.currentState;
     if (state is _FoliateReaderViewState) {
@@ -532,9 +537,29 @@ class FoliateReaderView extends StatefulWidget {
       final cfi = extractCfiOrRaw(locatorJson);
       if (cfi != null) {
         state._evaluate(
-          buildJumpToLocatorScript(cfi, fallbackProgression: fallbackProgression),
+          buildJumpToLocatorScript(
+            cfi,
+            fallbackProgression: fallbackProgression,
+            silent: silent,
+          ),
         );
       }
+    }
+  }
+
+  /// 退回上一個書內跳轉歷史位置（epic-70 Issue 1）。
+  static void goBackHistory(GlobalKey<State<FoliateReaderView>> key) {
+    final state = key.currentState;
+    if (state is _FoliateReaderViewState) {
+      state._evaluate('window.goBackHistory?.()');
+    }
+  }
+
+  /// 清空書內跳轉歷史並以目前位置重設為新的 index 0（epic-70 Issue 1）。
+  static void resetHistory(GlobalKey<State<FoliateReaderView>> key) {
+    final state = key.currentState;
+    if (state is _FoliateReaderViewState) {
+      state._evaluate('window.resetHistory?.()');
     }
   }
 
@@ -876,6 +901,11 @@ class _FoliateReaderViewState extends State<FoliateReaderView> {
         if (reason == null || !mounted) return;
         widget.onNavigationDegraded?.call(reason);
       },
+    );
+    controller.addJavaScriptHandler(
+      handlerName: FoliateBridgeHandlers.onHistoryChanged,
+      callback: (args) =>
+          handleHistoryChangedBridgeCall(args, widget.onHistoryChanged),
     );
     controller.addJavaScriptHandler(
       handlerName: FoliateBridgeHandlers.onTtsHighlightOutOfSafeWindow,

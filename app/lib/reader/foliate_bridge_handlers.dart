@@ -20,6 +20,8 @@ abstract final class FoliateBridgeHandlers {
   static const onNavigationDegraded = 'onNavigationDegraded';
   // epic-66 Issue 7：Windows WebView2 鍵盤事件轉送。
   static const onDesktopKey = 'onDesktopKey';
+  // epic-70 Issue 1：書內跳轉歷史狀態變更回報。
+  static const onHistoryChanged = 'onHistoryChanged';
 
   /// main.js 會呼叫的全部處理器名稱。
   ///
@@ -40,5 +42,6 @@ abstract final class FoliateBridgeHandlers {
     onSelectionChanged,
     onNavigationDegraded,
     onDesktopKey,
+    onHistoryChanged,
   ];
 }
