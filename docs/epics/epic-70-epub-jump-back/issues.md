@@ -6,7 +6,7 @@
 | Issue | 內容 | 依賴 | 狀態 | PR |
 |---|---|---|---|---|
 | 1 | Foliate 書內跳轉歷史橋接（`view.js` patch、`onHistoryChanged`／`goBackHistory`／`resetHistory`、seam、legacy 重建） | — | 完成（待 PR） | — |
-| 2 | ReaderScreen 浮動「返回」膠囊 UI、l10n 與測試 | Issue 1 | ready-for-agent | — |
+| 2 | ReaderScreen 浮動「返回」膠囊 UI、l10n 與測試 | Issue 1 | 已實作（待真機驗證與 PR） | — |
 
 ## Issue 1：Foliate 書內跳轉歷史橋接
 
@@ -64,7 +64,7 @@ Status: 完成（待 PR）
 
 ## Issue 2：ReaderScreen 浮動「返回」膠囊 UI、l10n 與測試
 
-Status: ready-for-agent
+Status: 已實作（待真機驗證與 PR）
 
 **目標**：在 `ReaderScreen` 底部居中顯示浮動「返回」膠囊，讓使用者在任何 Foliate 格式跳轉後都能一鍵（或逐層）返回原閱讀位置。
 
