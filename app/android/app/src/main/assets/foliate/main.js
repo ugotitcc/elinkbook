@@ -893,7 +893,13 @@ function rebaseHistory(beforePush) {
 
 window.resetHistory = () => rebaseHistory()
 
-/** 包住一段跳轉：silent 時全程靜音，結束後重設歷史，對外只看到 (false, 0)。 */
+/**
+ * 包住一段跳轉：silent 時全程靜音，結束後重設歷史，對外只看到 (false, 0)。
+ * 注意：不支援重入。兩個 silent 跳轉同時進行時，第一個結束就會解除靜音，
+ * 第二個跳轉的中間態可能漏出一次 (true, 1)（最終狀態仍是 (false, 0)）。
+ * 目前唯一的呼叫端（雲端位置保留後的跳轉）不會重入；若日後新增呼叫端，
+ * 須改為計數器。
+ */
 async function runJump(silent, jump) {
   if (!silent) return jump()
   historyReportMuted = true

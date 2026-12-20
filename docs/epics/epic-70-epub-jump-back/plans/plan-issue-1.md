@@ -36,7 +36,7 @@ JavaScript（ES module，`readest/foliate-js`）、Dart／Flutter（`flutter_ina
 ## 全域限制
 
 - 分支：`feat/epic-70-epub-jump-back`。計畫與實作同分支同 PR，不另開文件 PR。不自行 push、不自行開 PR。commit 訊息不加 `Co-Authored-By`。
-- 僅限 Foliate 格式；不修改 `PdfReaderView`、`PdfReaderSurface`、`NoopReaderSurface`；不修改 `ReaderScreen` 的 UI（本 Issue 只動 `:594`、`:1499` 兩個呼叫點）；不攔截 Android 系統返回鍵。
+- 僅限 Foliate 格式；不修改 `PdfReaderView`、`PdfReaderSurface`、`NoopReaderSurface`；不修改 `ReaderScreen` 的 UI（本 Issue 只動 `:588` 雲端位置 `ReaderJumpTarget` 建構一處）；不攔截 Android 系統返回鍵。
 - `main.js` 新增任何 `callHandler('<name>', ...)`，必須同步加入 `FoliateBridgeHandlers` 與 `FoliateBridgeHandlers.all`。Windows WebView2 呼叫未登錄的 handler 會直接結束整個 App 程序（見 epic-66 Issue 8）。
 - JS→Dart handler 回呼恆回傳 `null`（比照 `handleLocatorChangedBridgeCall`）。
 - 修改 `foliate/*.js` 後必須通過 `node app/tool/check_foliate_es_compat.js`，並在 `app/tool/foliate_legacy` 執行 `pnpm build` 重建 `foliate/legacy/`，一併 commit（ADR 0043）。
