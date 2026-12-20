@@ -491,6 +491,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerBackTooltip => '返回';
 
   @override
+  String get readerJumpBackLabel => '返回';
+
+  @override
+  String readerJumpBackLabelWithCount(int count) {
+    return '返回 ($count)';
+  }
+
+  @override
+  String get readerJumpBackTooltip => '返回跳轉前的位置';
+
+  @override
+  String get readerJumpBackCloseTooltip => '關閉並清除跳轉紀錄';
+
+  @override
   String get readerSearchTooltip => '搜尋內文';
 
   @override
@@ -3374,6 +3388,20 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get readerBackTooltip => '返回';
 
   @override
+  String get readerJumpBackLabel => '返回';
+
+  @override
+  String readerJumpBackLabelWithCount(int count) {
+    return '返回 ($count)';
+  }
+
+  @override
+  String get readerJumpBackTooltip => '返回跳转前的位置';
+
+  @override
+  String get readerJumpBackCloseTooltip => '关闭并清除跳转记录';
+
+  @override
   String get readerSearchTooltip => '搜索内文';
 
   @override
@@ -6255,6 +6283,20 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get readerBackTooltip => '返回';
+
+  @override
+  String get readerJumpBackLabel => '返回';
+
+  @override
+  String readerJumpBackLabelWithCount(int count) {
+    return '返回 ($count)';
+  }
+
+  @override
+  String get readerJumpBackTooltip => '返回跳轉前的位置';
+
+  @override
+  String get readerJumpBackCloseTooltip => '關閉並清除跳轉紀錄';
 
   @override
   String get readerSearchTooltip => '搜尋內文';

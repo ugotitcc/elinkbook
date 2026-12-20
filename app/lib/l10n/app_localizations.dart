@@ -868,6 +868,30 @@ abstract class AppLocalizations {
   /// **'返回'**
   String get readerBackTooltip;
 
+  /// 書內跳轉返回膠囊按鈕文字（僅一層或未知層數時使用）
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'返回'**
+  String get readerJumpBackLabel;
+
+  /// 書內跳轉返回膠囊按鈕文字，{count} 為可退回層數（大於 1 時顯示）
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'返回 ({count})'**
+  String readerJumpBackLabelWithCount(int count);
+
+  /// 書內跳轉返回膠囊「返回」區段的無障礙提示文字
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'返回跳轉前的位置'**
+  String get readerJumpBackTooltip;
+
+  /// 書內跳轉返回膠囊「×」關閉按鈕的無障礙提示文字
+  ///
+  /// In zh_TW, this message translates to:
+  /// **'關閉並清除跳轉紀錄'**
+  String get readerJumpBackCloseTooltip;
+
   /// 閱讀器頂部 Chrome 列搜尋按鈕的無障礙提示文字
   ///
   /// In zh_TW, this message translates to:

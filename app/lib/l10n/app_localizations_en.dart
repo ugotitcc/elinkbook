@@ -505,6 +505,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerBackTooltip => 'Back';
 
   @override
+  String get readerJumpBackLabel => 'Back';
+
+  @override
+  String readerJumpBackLabelWithCount(int count) {
+    return 'Back ($count)';
+  }
+
+  @override
+  String get readerJumpBackTooltip => 'Return to where you were';
+
+  @override
+  String get readerJumpBackCloseTooltip => 'Dismiss and clear jump history';
+
+  @override
   String get readerSearchTooltip => 'Search in book';
 
   @override
