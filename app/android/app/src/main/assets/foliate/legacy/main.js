@@ -368,7 +368,7 @@ window.applyPreferences = function(prefs) {
   if (prefs.writingMode && prefs.writingMode !== previousWritingMode) {
     const cfi = pendingInitialCfi || ((_b = view.lastLocation) == null ? void 0 : _b.cfi);
     pendingInitialCfi = "";
-    if (cfi) view.goTo(cfi);
+    if (cfi) view.renderer.goTo(view.resolveNavigation(cfi)).catch(console.error);
   }
 };
 window.__applyPreferencesReady = true;
@@ -385,9 +385,44 @@ window.previousPage = function() {
   pendingInitialCfi = "";
   view.prev();
 };
-window.jumpToFraction = function(fraction) {
+let historyReportMuted = false;
+function reportHistoryChanged() {
+  if (historyReportMuted) return;
+  const { canGoBack, index } = view.history;
+  window.flutter_inappwebview.callHandler("onHistoryChanged", {
+    canGoBack,
+    backCount: canGoBack ? index : 0
+  });
+}
+window.goBackHistory = function() {
+  if (view.history.canGoBack) view.history.back();
+};
+function rebaseHistory(beforePush) {
+  var _a;
+  const cfi = (_a = view.lastLocation) == null ? void 0 : _a.cfi;
+  if (!cfi) {
+    beforePush == null ? void 0 : beforePush();
+    return;
+  }
+  view.history.clear();
+  beforePush == null ? void 0 : beforePush();
+  view.history.pushState(cfi);
+}
+window.resetHistory = () => rebaseHistory();
+async function runJump(silent, jump) {
+  if (!silent) return jump();
+  historyReportMuted = true;
+  try {
+    return await jump();
+  } finally {
+    rebaseHistory(() => {
+      historyReportMuted = false;
+    });
+  }
+}
+window.jumpToFraction = async function(fraction, { silent } = {}) {
   pendingInitialCfi = "";
-  view.goToFraction(fraction);
+  await runJump(silent, () => view.goToFraction(fraction));
 };
 function resolveValidatedCfi(cfi) {
   var _a, _b;
@@ -435,15 +470,17 @@ async function openAtInitialLocation() {
   }
   reportNavigationDegraded("readingPosition");
 }
-window.jumpToLocator = async function(cfi, fallbackProgression) {
+window.jumpToLocator = async function(cfi, fallbackProgression, { silent } = {}) {
   pendingInitialCfi = "";
-  const resolved = resolveValidatedCfi(cfi);
-  if (resolved) {
-    const result = await view.goTo(cfi);
-    if (result) return;
-  }
-  await goToFractionSafely(fallbackProgression);
-  reportNavigationDegraded("annotation");
+  await runJump(silent, async () => {
+    const resolved = resolveValidatedCfi(cfi);
+    if (resolved) {
+      const result = await view.goTo(cfi);
+      if (result) return;
+    }
+    await goToFractionSafely(fallbackProgression);
+    reportNavigationDegraded("annotation");
+  });
 };
 window.setDecorations = function(decorations) {
   lastDecorations = decorations;
@@ -760,6 +797,7 @@ html, body { --overlayer-highlight-opacity: 1; }
         return overriddenCss;
       });
     });
+    view.history.addEventListener("index-change", reportHistoryChanged);
     view.addEventListener("relocate", () => {
       const resolvedWritingMode = initialPrefs.writingMode ?? detectedBookWritingMode ?? "horizontal";
       const writingModeBefore = currentWritingMode;
