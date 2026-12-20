@@ -729,4 +729,159 @@ void main() {
       );
     });
   });
+
+  group('buildJumpToLocatorScript silent', () {
+    test('silent: true 且帶進度比例時附加第三參數', () {
+      expect(
+        buildJumpToLocatorScript(
+          'epubcfi(/6/4!/4/2)',
+          fallbackProgression: 0.5,
+          silent: true,
+        ),
+        'window.jumpToLocator("epubcfi(/6/4!/4/2)", 0.5, { silent: true })',
+      );
+    });
+
+    test('silent: true 且無進度比例時第二參數仍為 null 並附加第三參數', () {
+      expect(
+        buildJumpToLocatorScript('epubcfi(/6/4!/4/2)', silent: true),
+        'window.jumpToLocator("epubcfi(/6/4!/4/2)", null, { silent: true })',
+      );
+    });
+  });
+
+  group('buildJumpToFractionScript', () {
+    test('預設輸出與現況行內字串逐字相同', () {
+      expect(buildJumpToFractionScript(0.5), 'window.jumpToFraction(0.5)');
+    });
+
+    test('silent: true 時附加 { silent: true }', () {
+      expect(
+        buildJumpToFractionScript(0.5, silent: true),
+        'window.jumpToFraction(0.5, { silent: true })',
+      );
+    });
+  });
+
+  group('parseHistoryChanged', () {
+    test('正常回報可退回與層數', () {
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': true, 'backCount': 2},
+        ]),
+        (canGoBack: true, backCount: 2),
+      );
+    });
+
+    test('正常回報不可退回且層數為 0', () {
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': false, 'backCount': 0},
+        ]),
+        (canGoBack: false, backCount: 0),
+      );
+    });
+
+    test('canGoBack 為 false 時，即使 backCount 為正數也歸零', () {
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': false, 'backCount': 3},
+        ]),
+        (canGoBack: false, backCount: 0),
+      );
+    });
+
+    test('args 為空、null 或非 Map 時 fallback 為 (false, 0)', () {
+      expect(parseHistoryChanged(const []), (canGoBack: false, backCount: 0));
+      expect(parseHistoryChanged([null]), (canGoBack: false, backCount: 0));
+      expect(parseHistoryChanged(['bad']), (canGoBack: false, backCount: 0));
+    });
+
+    test('缺欄位時 fallback', () {
+      expect(parseHistoryChanged([{}]), (canGoBack: false, backCount: 0));
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': true},
+        ]),
+        (canGoBack: true, backCount: 0),
+      );
+      expect(
+        parseHistoryChanged([
+          {'backCount': 2},
+        ]),
+        (canGoBack: false, backCount: 0),
+      );
+    });
+
+    test('欄位型別錯誤、負數、非整數、非有限數字時安全 fallback', () {
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': 'yes', 'backCount': 2},
+        ]),
+        (canGoBack: false, backCount: 0),
+      );
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': true, 'backCount': '2'},
+        ]),
+        (canGoBack: true, backCount: 0),
+      );
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': true, 'backCount': -1},
+        ]),
+        (canGoBack: true, backCount: 0),
+      );
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': true, 'backCount': 2.7},
+        ]),
+        (canGoBack: true, backCount: 0),
+      );
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': true, 'backCount': 2.0},
+        ]),
+        (canGoBack: true, backCount: 2),
+      );
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': true, 'backCount': double.nan},
+        ]),
+        (canGoBack: true, backCount: 0),
+      );
+      expect(
+        parseHistoryChanged([
+          {'canGoBack': true, 'backCount': double.infinity},
+        ]),
+        (canGoBack: true, backCount: 0),
+      );
+    });
+
+    test('handleHistoryChangedBridgeCall 呼叫 callback 並恆回傳 null', () {
+      bool? gotCanGoBack;
+      int? gotBackCount;
+      final ret = handleHistoryChangedBridgeCall(
+        [
+          {'canGoBack': true, 'backCount': 2},
+        ],
+        (canGoBack, backCount) {
+          gotCanGoBack = canGoBack;
+          gotBackCount = backCount;
+        },
+      );
+      expect(ret, isNull);
+      expect(gotCanGoBack, isTrue);
+      expect(gotBackCount, 2);
+    });
+
+    test('handleHistoryChangedBridgeCall 在 callback 為 null 時不拋例外', () {
+      expect(
+        handleHistoryChangedBridgeCall([
+          {'canGoBack': true, 'backCount': 1},
+        ], null),
+        isNull,
+      );
+    });
+  });
 }
