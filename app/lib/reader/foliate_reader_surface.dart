@@ -63,13 +63,24 @@ class FoliateReaderSurface implements ReaderSurface, FoliateFacet {
 
   @override
   void jumpTo(ReaderJumpTarget target) {
-    final cfi = target.cfi;
-    final progression = target.progression;
-    if (cfi != null) {
-      // progression 與 cfi 並存時，作為 CFI 失效的降級進度（epic-67 Issue 5）。
-      FoliateReaderView.jumpToLocator(viewKey, cfi, fallbackProgression: progression);
-    } else if (progression != null) {
-      FoliateReaderView.jumpToProgression(viewKey, progression);
+    final plan = planFoliateJump(target);
+    switch (plan.kind) {
+      case FoliateJumpKind.locator:
+        // progression 與 cfi 並存時，作為 CFI 失效的降級進度（epic-67 Issue 5）。
+        FoliateReaderView.jumpToLocator(
+          viewKey,
+          plan.cfi!,
+          fallbackProgression: plan.progression,
+          silent: plan.silent,
+        );
+      case FoliateJumpKind.fraction:
+        FoliateReaderView.jumpToProgression(
+          viewKey,
+          plan.progression!,
+          silent: plan.silent,
+        );
+      case FoliateJumpKind.none:
+        break;
     }
   }
 
@@ -132,4 +143,43 @@ class FoliateReaderSurface implements ReaderSurface, FoliateFacet {
 
   @override
   void clearTtsHighlight() => FoliateReaderView.clearTtsHighlight(viewKey);
+
+  @override
+  void goBackHistory() => FoliateReaderView.goBackHistory(viewKey);
+
+  @override
+  void resetHistory() => FoliateReaderView.resetHistory(viewKey);
+}
+
+/// Foliate 跳轉分派種類（epic-70 Issue 1）。
+enum FoliateJumpKind { locator, fraction, none }
+
+/// 將 [ReaderJumpTarget] 規劃為 Foliate 跳轉動作的純函式（epic-70 Issue 1），
+/// 讓 `silent` 與 `cfi`/`progression` 分派可脫離 WebView 單元測試。
+({FoliateJumpKind kind, String? cfi, double? progression, bool silent})
+    planFoliateJump(ReaderJumpTarget target) {
+  final cfi = target.cfi;
+  final progression = target.progression;
+  if (cfi != null) {
+    return (
+      kind: FoliateJumpKind.locator,
+      cfi: cfi,
+      progression: progression,
+      silent: target.silent,
+    );
+  }
+  if (progression != null) {
+    return (
+      kind: FoliateJumpKind.fraction,
+      cfi: null,
+      progression: progression,
+      silent: target.silent,
+    );
+  }
+  return (
+    kind: FoliateJumpKind.none,
+    cfi: null,
+    progression: null,
+    silent: target.silent,
+  );
 }

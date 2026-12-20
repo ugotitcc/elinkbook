@@ -76,6 +76,12 @@ abstract class FoliateFacet {
   });
 
   void clearTtsHighlight();
+
+  /// 退回上一個書內跳轉歷史位置（epic-70 Issue 1）。
+  void goBackHistory();
+
+  /// 清空書內跳轉歷史並以目前位置重設為新的 index 0（epic-70 Issue 1）。
+  void resetHistory();
 }
 
 /// PDF 專屬功能（目錄、內文搜尋、頁縮圖與框選拖曳中止）。

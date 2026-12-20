@@ -135,6 +135,12 @@ class FakeFoliateFacet implements FoliateFacet {
 
   @override
   void clearTtsHighlight() => _calls.add('foliate.clearTtsHighlight');
+
+  @override
+  void goBackHistory() => _calls.add('foliate.goBackHistory');
+
+  @override
+  void resetHistory() => _calls.add('foliate.resetHistory');
 }
 
 class FakePdfFacet implements PdfFacet {
