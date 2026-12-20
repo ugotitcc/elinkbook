@@ -277,6 +277,7 @@ void main() {
       expect(surface.jumpTargets.single.cfi, cloudEpub.epubLocatorJson);
       expect(surface.jumpTargets.single.progression, 0.42);
       expect(surface.jumpTargets.single.pdfPageIndex, isNull);
+      expect(surface.jumpTargets.single.silent, isTrue);
     });
 
     testWidgets('未渲染前選保留雲端：渲染完成後才補跳，且只補一次', (tester) async {
@@ -289,6 +290,7 @@ void main() {
       await renderEpub(tester);
       expect(surface.jumpTargets, hasLength(1));
       expect(surface.jumpTargets.single.cfi, cloudEpub.epubLocatorJson);
+      expect(surface.jumpTargets.single.silent, isTrue);
     });
   });
 }

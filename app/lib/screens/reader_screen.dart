@@ -589,6 +589,8 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       cfi: pos.epubLocatorJson,
       progression: pos.progress,
       pdfPageIndex: pos.pdfPageIndex,
+      // 雲端位置保留屬於開書還原跳轉，不應留下書內跳轉歷史（epic-70 Issue 1）。
+      silent: true,
     );
     if (_openBookFlow.isRendered) {
       _surface.jumpTo(target);
