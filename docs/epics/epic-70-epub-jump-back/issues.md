@@ -5,12 +5,12 @@
 
 | Issue | 內容 | 依賴 | 狀態 | PR |
 |---|---|---|---|---|
-| 1 | Foliate 書內跳轉歷史橋接（`view.js` patch、`onHistoryChanged`／`goBackHistory`／`resetHistory`、seam、legacy 重建） | — | ready-for-agent | — |
+| 1 | Foliate 書內跳轉歷史橋接（`view.js` patch、`onHistoryChanged`／`goBackHistory`／`resetHistory`、seam、legacy 重建） | — | 完成（待 PR） | — |
 | 2 | ReaderScreen 浮動「返回」膠囊 UI、l10n 與測試 | Issue 1 | ready-for-agent | — |
 
 ## Issue 1：Foliate 書內跳轉歷史橋接
 
-Status: ready-for-agent
+Status: 完成（待 PR）
 
 **目標**：在 JS 層與 Dart 橋接層打通 `foliate-js` 內建 `view.history` 的狀態回報、退回與重設指令，讓所有 Foliate 格式的書內跳轉都能被 Dart 端感知並退回。
 

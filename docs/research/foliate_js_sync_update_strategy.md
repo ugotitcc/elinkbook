@@ -35,7 +35,7 @@
 | 類別 | 檔案名稱 | 來源 | 核心職責與依賴關係 | 本專案手動 Patch（同步時務必保留／補回，見 2.3 節） |
 | :--- | :--- | :--- | :--- | :--- |
 | **Vendored** | `paginator.js` | 上游 | 分頁核心、CSS Multi-Column 計算、直排/橫排佈局、雙頁模式、翻頁手勢與動畫、`View` 容器管理 | **有**——[ADR 0024](../adr/0024-flowable-pagination-density-calibration-reopen-adr-0011.md)：`relocate` 事件 `detail` 補回 `contentPages` 欄位 |
-| **Vendored** | `view.js` | 上游 | `foliate-view` Custom Element、開書進入點 (`makeBook`)、章節調度、導航與 `relocate` 事件發射 | **有**——[ADR 0024](../adr/0024-flowable-pagination-density-calibration-reopen-adr-0011.md)：`#onRelocate()` 消費 `contentPages`、新增 `clearLocationDensity()` 方法 |
+| **Vendored** | `view.js` | 上游 | `foliate-view` Custom Element、開書進入點 (`makeBook`)、章節調度、導航與 `relocate` 事件發射 | **有**——[ADR 0024](../adr/0024-flowable-pagination-density-calibration-reopen-adr-0011.md)：`#onRelocate()` 消費 `contentPages`、新增 `clearLocationDensity()` 方法；[ADR 0046](../adr/0046-foliate-view-history-index-and-event-detail-reopen-adr-0011.md)：`History` 補 `get index()`、`index-change` 改為 `CustomEvent` 帶 `detail.index` |
 | **Vendored** | `fixed-layout.js` | 上游 | 固定版面（FXL，漫畫/寫真）渲染、雙頁跨頁展開、RTL 頁序管理 | **有**——[ADR 0025](../adr/0025-fixed-layout-relative-module-specifier-reopen-adr-0011.md)：第 1 行 import 改為相對路徑 `./construct-style-sheets-polyfill.js` |
 | **Vendored** | `progress.js` | 上游 | 章節進度估算 | **有**——[ADR 0024](../adr/0024-flowable-pagination-density-calibration-reopen-adr-0011.md)：`recordDensity(index, contentPages)`／`clearDensity()`／`#density` Map（`epic-33` c09f06d 同步範圍內剛好未變動未受影響，但這不代表下次同步也會這麼幸運，仍須照 2.3 節檢查） |
 | **Vendored** | `epub.js` | 上游 | EPUB 容器解構、OPF/NCX/Nav 解析、Spine 與 Manifest 資源加載 | 無 |
@@ -86,6 +86,20 @@
   應輸出 `import './construct-style-sheets-polyfill.js'`（相對路徑）。
 - **同步後必須補回**：上游原始碼這一行是裸模組匯入 `import 'construct-style-sheets-polyfill'`，整份覆蓋會被打回這個寫法，必須手動改回相對路徑 `import './construct-style-sheets-polyfill.js'`。
 - **為什麼這是 Critical 等級**：本專案沒有 import map／打包工具，裸模組匯入在 Android WebView 執行期會直接失敗（`Failed to resolve module specifier`），**症狀是 FXL／CBZ 書籍完全無法開啟**，且——這是最危險的地方——**目前沒有任何自動化測試層覆蓋到這個檔案的動態載入路徑**（`app/tool/foliate_touch_harness/` 4 個情境的 fixture 全是 reflowable EPUB，不會觸發 `fixed-layout.js` 的 `import()`）。這代表 ES 掃描乾淨、觸控 Harness 全過、`flutter test` 全過，**都不能證明這一行是對的**——唯一的把關手段是真機實際開一本 CBZ 與一本 FXL EPUB。**因此每一輪同步的真機驗收階段，都必須把「開 CBZ／FXL 書」排在最優先，不要留到測試清單最後才做**（`epic-33` Issue 2 已採用這個順序，見其 `issues.md`「優先驗證項目」，未來同步應沿用）。
+
+#### Patch 3：ADR 0046 `view.js` `History` 補 `get index()` 與 `index-change` detail
+
+- **記錄於**：[ADR 0046](../adr/0046-foliate-view-history-index-and-event-detail-reopen-adr-0011.md)（`epic-70-epub-jump-back` Issue 1 建立）
+- **涉及檔案**：`view.js`（`History` 類別）
+- **同步前檢查**：
+  ```bash
+  grep -n "get index()" app/android/app/src/main/assets/foliate/view.js
+  grep -n "CustomEvent('index-change'" app/android/app/src/main/assets/foliate/view.js
+  ```
+- **同步後必須補回**：
+  1. 在 `History` 類別新增 `get index() { return this.#index }`。
+  2. 將 `pushState`、`back`、`forward` 三處的 `new Event('index-change')` 改為 `new CustomEvent('index-change', { detail: { index: this.#index } })`。
+  3. 於 `app/tool/foliate_legacy` 執行 `pnpm build` 重建 `legacy/` 並跑 `node app/tool/foliate_touch_harness/scenario-jump-back-history.mjs` 驗證。
 
 #### 已確認「無 patch」的檔案（提醒：這份清單也需要每輪同步後重新確認）
 
