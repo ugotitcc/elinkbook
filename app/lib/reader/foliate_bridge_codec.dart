@@ -69,12 +69,26 @@ String? extractCfiOrRaw(String? locatorJson) {
 /// 產生「跳到 CFI」的 JS 呼叫字串（epic-67 Issue 5）。[fallbackProgression]
 /// 為 CFI 失效時的降級進度比例；`null`、NaN、無限大都以 JS 的 `null` 傳入
 /// （舊資料沒有 progression 時，JS 端只回報降級、不移動位置）。
-String buildJumpToLocatorScript(String cfi, {double? fallbackProgression}) {
+/// [silent] 為 true 時（epic-70 Issue 1），附帶 `{ silent: true }` 指示 JS 端
+/// 靜音完成後重設書內跳轉歷史，不留返回紀錄。
+String buildJumpToLocatorScript(
+  String cfi, {
+  double? fallbackProgression,
+  bool silent = false,
+}) {
   final fraction =
       (fallbackProgression != null && fallbackProgression.isFinite)
           ? '$fallbackProgression'
           : 'null';
-  return 'window.jumpToLocator(${jsonEncode(cfi)}, $fraction)';
+  final silentArg = silent ? ', { silent: true }' : '';
+  return 'window.jumpToLocator(${jsonEncode(cfi)}, $fraction$silentArg)';
+}
+
+/// 產生「跳到進度比例」的 JS 呼叫字串（epic-70 Issue 1）。[silent] 為 false
+/// 時與既有行內字串 `window.jumpToFraction($progression)` 逐字相同。
+String buildJumpToFractionScript(double progression, {bool silent = false}) {
+  final silentArg = silent ? ', { silent: true }' : '';
+  return 'window.jumpToFraction($progression$silentArg)';
 }
 
 /// 組出 index.html 的開書定位 URL 參數（epic-67 Issue 5）。沒有任何儲存位置
@@ -158,6 +172,41 @@ Object? handleLocatorChangedBridgeCall(
   void Function(EpubPositionInfo info)? onLocatorChanged,
 ) {
   onLocatorChanged?.call(parseLocatorChanged(args));
+  return null;
+}
+
+/// `onHistoryChanged` 橋接解析結果（epic-70 Issue 1）。
+typedef FoliateHistoryState = ({bool canGoBack, int backCount});
+
+/// 解析 `main.js` `onHistoryChanged` 送出的 `{ canGoBack, backCount }`。
+/// 任何缺欄位／型別錯誤／負數／非整數／非有限數字皆安全 fallback，不拋例外。
+FoliateHistoryState parseHistoryChanged(List<dynamic> args) {
+  if (args.isEmpty || args[0] is! Map) {
+    return (canGoBack: false, backCount: 0);
+  }
+  final map = args[0] as Map;
+  final canGoBack = map['canGoBack'] is bool ? map['canGoBack'] as bool : false;
+  if (!canGoBack) {
+    return (canGoBack: false, backCount: 0);
+  }
+  final rawCount = map['backCount'];
+  final backCount = rawCount is num &&
+          rawCount.isFinite &&
+          rawCount > 0 &&
+          rawCount == rawCount.truncate()
+      ? rawCount.toInt()
+      : 0;
+  return (canGoBack: true, backCount: backCount);
+}
+
+/// `onHistoryChanged` JS handler 的 Dart 端處理：解析參數、通知呼叫端，並固定回傳 `null`
+/// （避免 Windows／WebView2 序列化回傳值失敗，比照 [handleLocatorChangedBridgeCall]）。
+Object? handleHistoryChangedBridgeCall(
+  List<dynamic> args,
+  void Function(bool canGoBack, int backCount)? onHistoryChanged,
+) {
+  final state = parseHistoryChanged(args);
+  onHistoryChanged?.call(state.canGoBack, state.backCount);
   return null;
 }
 

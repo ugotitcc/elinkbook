@@ -636,6 +636,27 @@
   "@readerBackTooltip": {
     "description": "閱讀器頂部 Chrome 列返回按鈕的無障礙提示文字"
   },
+  "readerJumpBackLabel": "返回",
+  "@readerJumpBackLabel": {
+    "description": "書內跳轉返回膠囊按鈕文字（僅一層或未知層數時使用）"
+  },
+  "readerJumpBackLabelWithCount": "返回 ({count})",
+  "@readerJumpBackLabelWithCount": {
+    "description": "書內跳轉返回膠囊按鈕文字，{count} 為可退回層數（大於 1 時顯示）",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerJumpBackTooltip": "返回跳轉前的位置",
+  "@readerJumpBackTooltip": {
+    "description": "書內跳轉返回膠囊「返回」區段的無障礙提示文字"
+  },
+  "readerJumpBackCloseTooltip": "關閉並清除跳轉紀錄",
+  "@readerJumpBackCloseTooltip": {
+    "description": "書內跳轉返回膠囊「×」關閉按鈕的無障礙提示文字"
+  },
   "readerSearchTooltip": "搜尋內文",
   "@readerSearchTooltip": {
     "description": "閱讀器頂部 Chrome 列搜尋按鈕的無障礙提示文字"

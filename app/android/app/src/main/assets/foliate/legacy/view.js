@@ -185,7 +185,7 @@ class History extends EventTarget {
     if (last === x || (last == null ? void 0 : last.fraction) && last.fraction === x.fraction) return;
     __privateGet(this, _arr)[++__privateWrapper(this, _index)._] = x;
     __privateGet(this, _arr).length = __privateGet(this, _index) + 1;
-    this.dispatchEvent(new Event("index-change"));
+    this.dispatchEvent(new CustomEvent("index-change", { detail: { index: __privateGet(this, _index) } }));
   }
   replaceState(x) {
     const index = __privateGet(this, _index);
@@ -197,7 +197,7 @@ class History extends EventTarget {
     const detail = { state: __privateGet(this, _arr)[index - 1] };
     __privateSet(this, _index, index - 1);
     this.dispatchEvent(new CustomEvent("popstate", { detail }));
-    this.dispatchEvent(new Event("index-change"));
+    this.dispatchEvent(new CustomEvent("index-change", { detail: { index: __privateGet(this, _index) } }));
   }
   forward() {
     const index = __privateGet(this, _index);
@@ -205,13 +205,18 @@ class History extends EventTarget {
     const detail = { state: __privateGet(this, _arr)[index + 1] };
     __privateSet(this, _index, index + 1);
     this.dispatchEvent(new CustomEvent("popstate", { detail }));
-    this.dispatchEvent(new Event("index-change"));
+    this.dispatchEvent(new CustomEvent("index-change", { detail: { index: __privateGet(this, _index) } }));
   }
   get canGoBack() {
     return __privateGet(this, _index) > 0;
   }
   get canGoForward() {
     return __privateGet(this, _index) < __privateGet(this, _arr).length - 1;
+  }
+  // epic-70-epub-jump-back（ADR 0046）：公開唯讀 index 作為 backCount 單一事實來源，
+  // 升級 foliate-js 時須保留。
+  get index() {
+    return __privateGet(this, _index);
   }
   clear() {
     __privateSet(this, _arr, []);

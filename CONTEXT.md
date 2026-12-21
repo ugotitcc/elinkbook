@@ -190,6 +190,10 @@ _Avoid_: 熱區（那是點擊的對應，見「熱區動作」詞條）、手�
 （`showHeader`＝關且 `_chromeVisible`＝收合、朗讀未進行時，頂列因三組皆不需顯示而整條零高度、不佔版面。）
 _Avoid_: 工具列（過於籠統，未點出「統一後的單一元件」這個關鍵）、浮動按鈕塔／按鈕柱（`epic-38` 前 FXL／PDF 的舊設計，已淘汰）
 
+**跳轉返回膠囊（Jump Back Pill）**：
+`epic-70-epub-jump-back` 引入。在所有 Foliate 格式（EPUB 流式與 FXL、AZW3、CBZ、TXT、MD）進行書內跳轉後，浮動顯示於閱讀器底部的膠囊按鈕。點「返回」（可退回層數 > 1 時顯示「返回 (N)」）退回上一個位置；點 `×` 清空跳轉歷史並以目前位置為新起點。HUD 展開時仍顯示並位於 `ReaderChromeBottomBar` 之上；HUD 收合時落在頁尾進度字上方。不適用於 PDF，不攔截 Android 系統返回鍵（`PopScope` 行為不變）。E-Ink 模式下固定使用純色不透明黑底白字、2dp 高對比邊框（邊框用前景色）、無陰影、無水波紋動畫，且兩個觸控熱區皆不小於 56dp（一般模式 48dp）。
+_Avoid_: 歷史列、上一頁按鈕（易與翻頁混淆）、系統返回（系統返回鍵仍直接離開閱讀器）
+
 **欄數（Column Mode）**：
 流式 EPUB 專屬的分欄控制，三態互斥：自動（由 `paginator.js` 依欄位大小閾值自由決定，可能 1/2/3 欄）、單欄（強制單欄，不論裝置尺寸或排版方向）、雙欄（硬限最多 2 欄）。單書持久化於 `book_reader_prefs`。取代 Epic 18 Issue 5 原有的 `singleColumn` 布林開關（該開關因 `paginator.js` 對直排書籍的 `maxColumnCount + 1` 邏輯，在多數裝置上是 no-op，見 ADR 0012）。固定版面 EPUB 和 PDF 不適用（兩者有各自獨立的「雙頁模式」概念）。
 _Avoid_: 強制單欄、分欄偏好、Column Layout

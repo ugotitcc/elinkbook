@@ -173,7 +173,8 @@ class History extends EventTarget {
         if (last === x || last?.fraction && last.fraction === x.fraction) return
         this.#arr[++this.#index] = x
         this.#arr.length = this.#index + 1
-        this.dispatchEvent(new Event('index-change'))
+        // epic-70-epub-jump-back（ADR 0046）：附帶 detail.index，升級 foliate-js 時須保留。
+        this.dispatchEvent(new CustomEvent('index-change', { detail: { index: this.#index } }))
     }
     replaceState(x) {
         const index = this.#index
@@ -185,7 +186,7 @@ class History extends EventTarget {
         const detail = { state: this.#arr[index - 1] }
         this.#index = index - 1
         this.dispatchEvent(new CustomEvent('popstate', { detail }))
-        this.dispatchEvent(new Event('index-change'))
+        this.dispatchEvent(new CustomEvent('index-change', { detail: { index: this.#index } }))
     }
     forward() {
         const index = this.#index
@@ -193,13 +194,18 @@ class History extends EventTarget {
         const detail = { state: this.#arr[index + 1] }
         this.#index = index + 1
         this.dispatchEvent(new CustomEvent('popstate', { detail }))
-        this.dispatchEvent(new Event('index-change'))
+        this.dispatchEvent(new CustomEvent('index-change', { detail: { index: this.#index } }))
     }
     get canGoBack() {
         return this.#index > 0
     }
     get canGoForward() {
         return this.#index < this.#arr.length - 1
+    }
+    // epic-70-epub-jump-back（ADR 0046）：公開唯讀 index 作為 backCount 單一事實來源，
+    // 升級 foliate-js 時須保留。
+    get index() {
+        return this.#index
     }
     clear() {
         this.#arr = []

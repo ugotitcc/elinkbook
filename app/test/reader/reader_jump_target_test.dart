@@ -244,4 +244,14 @@ void main() {
       );
     });
   });
+
+  group('ReaderJumpTarget.silent（epic-70 Issue 1）', () {
+    test('預設為 false，且可於 const 建構子設為 true', () {
+      const normal = ReaderJumpTarget(cfi: 'epubcfi(/6/4!/4/2)');
+      const silent = ReaderJumpTarget(cfi: 'epubcfi(/6/4!/4/2)', silent: true);
+
+      expect(normal.silent, isFalse);
+      expect(silent.silent, isTrue);
+    });
+  });
 }

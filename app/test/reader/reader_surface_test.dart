@@ -45,6 +45,18 @@ void main() {
       expect(surface.pdf, isNull);
     });
 
+    test('FakeFoliateFacet 記錄 goBackHistory 與 resetHistory 呼叫', () {
+      final surface = FakeReaderSurface.foliate();
+
+      surface.foliate!.goBackHistory();
+      surface.foliate!.resetHistory();
+
+      expect(surface.calls, [
+        'foliate.goBackHistory',
+        'foliate.resetHistory',
+      ]);
+    });
+
     test('PDF 格式：pdf facet 非 null、foliate facet 為 null', () {
       final surface = FakeReaderSurface.pdf();
 

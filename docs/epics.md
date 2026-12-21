@@ -78,6 +78,7 @@
 | 68 | `epic-67-book-update-detection` 書籍更新版偵測與取代（出版社更新檔匯入時判定同一本，可取代並保留註記） | 🟢 已歸檔 (Archived) | 已完成，已歸檔 |
 | 69 | `epic-68-heading-font` 標題字型：書籍可分別選定主字型（內文）與標題字型 | 🟢 已歸檔 (Archived) | 已完成，已歸檔 |
 | 70 | `epic-69-opds-search` 遠端書庫搜尋（OPDS `rel="search"`／OpenSearch），含 E-Ink 換頁缺陷修正 | 🟡 開發中 (Active) | Issue 1 已合併（PR #453，2026-11-30）；Issue 2 已合併（PR #454，2026-12-02）；Issue 3（分頁可見性）已完成待 PR（2026-12-02） |
+| 71 | `epic-70-epub-jump-back` EPUB／Foliate 書內跳轉返回浮動膠囊（複用 `view.history`，支援多層退回） | 🟡 開發中 (Active) | Issue 1 已完成（待 PR）；Issue 2 已實作，WAVE 真機驗證通過（待全套測試與 PR，2026-12-21） |
 
 **狀態燈號定義**：
 - ⚪ **未開始 (Backlog)**：已被規劃但尚未啟動。無實際目錄。

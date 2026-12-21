@@ -78,6 +78,15 @@ void main() {
             reason: '$path：$reason');
       }
     });
+
+    test('降級副本含書內跳轉歷史 API（epic-70 Issue 1；忘了重新產生會失敗）', () {
+      const reason = '請在 app/tool/foliate_legacy 執行 pnpm build';
+      final legacyMain = File('${legacyDir.path}/main.js').readAsStringSync();
+      expect(legacyMain, contains('goBackHistory'), reason: reason);
+      expect(legacyMain, contains('resetHistory'), reason: reason);
+      final legacyView = File('${legacyDir.path}/view.js').readAsStringSync();
+      expect(legacyView, contains('get index'), reason: reason);
+    });
   });
 
   group('載入分流', () {

@@ -814,7 +814,11 @@ window.applyPreferences = function (prefs) {
     // 使用者尚未翻頁／跳轉前，開書位置就等於目前位置，所以保留不會誤跳。
     const cfi = pendingInitialCfi || view.lastLocation?.cfi
     pendingInitialCfi = ''
-    if (cfi) view.goTo(cfi)
+    // epic-70 Issue 1：改用不寫歷史的導覽——沒有 initialCfi 時 view.init({})
+    // 已先 pushState(0)，若再呼叫 view.goTo(cfi) 會多 push 一筆，讓無閱讀記錄
+    // 的直排書一開就誤顯示「返回」膠囊。resolveNavigation 失敗時回傳 undefined，
+    // 需 .catch 接住 TypeError（原本 view.goTo 會吞掉例外）。
+    if (cfi) view.renderer.goTo(view.resolveNavigation(cfi)).catch(console.error)
   }
 }
 
@@ -854,9 +858,61 @@ window.previousPage = function () {
   view.prev()
 }
 
-window.jumpToFraction = function (fraction) {
+/** silent 流程中為 true，期間不回報歷史狀態，避免漏出中間態 (true, 1)。 */
+let historyReportMuted = false
+
+/** 回報書內跳轉歷史狀態給 Dart 端（epic-70-epub-jump-back）。 */
+function reportHistoryChanged() {
+  if (historyReportMuted) return
+  const { canGoBack, index } = view.history
+  window.flutter_inappwebview.callHandler('onHistoryChanged', {
+    canGoBack,
+    backCount: canGoBack ? index : 0,
+  })
+}
+
+/** 退回上一個書內跳轉歷史位置（epic-70-epub-jump-back）。 */
+window.goBackHistory = function () {
+  if (view.history.canGoBack) view.history.back()
+}
+
+/**
+ * 以目前位置清空歷史並重設為新的 index 0（`×` 與 silent 跳轉共用）。
+ * [beforePush] 在 clear() 與 pushState() 之間執行（供 silent 流程解除靜音）。
+ */
+function rebaseHistory(beforePush) {
+  const cfi = view.lastLocation?.cfi
+  if (!cfi) {
+    beforePush?.()
+    return
+  }
+  view.history.clear()
+  beforePush?.()
+  view.history.pushState(cfi)
+}
+
+window.resetHistory = () => rebaseHistory()
+
+/**
+ * 包住一段跳轉：silent 時全程靜音，結束後重設歷史，對外只看到 (false, 0)。
+ * 注意：不支援重入。兩個 silent 跳轉同時進行時，第一個結束就會解除靜音，
+ * 第二個跳轉的中間態可能漏出一次 (true, 1)（最終狀態仍是 (false, 0)）。
+ * 目前唯一的呼叫端（雲端位置保留後的跳轉）不會重入；若日後新增呼叫端，
+ * 須改為計數器。
+ */
+async function runJump(silent, jump) {
+  if (!silent) return jump()
+  historyReportMuted = true
+  try {
+    return await jump()
+  } finally {
+    rebaseHistory(() => { historyReportMuted = false })
+  }
+}
+
+window.jumpToFraction = async function (fraction, { silent } = {}) {
   pendingInitialCfi = ''
-  view.goToFraction(fraction)
+  await runJump(silent, () => view.goToFraction(fraction))
 }
 
 /**
@@ -934,16 +990,18 @@ async function openAtInitialLocation() {
  * foliate_epub_reader_view.dart），本函式不需要再自行解析 JSON 或判斷
  * 格式。epic-67 Issue 5：第二參數為降級用的概略進度比例，可為 null。
  */
-window.jumpToLocator = async function (cfi, fallbackProgression) {
+window.jumpToLocator = async function (cfi, fallbackProgression, { silent } = {}) {
   pendingInitialCfi = ''
-  const resolved = resolveValidatedCfi(cfi)
-  if (resolved) {
-    // view.goTo 內部吞掉例外，失敗時回傳 undefined；成功時回傳已解析的目標物件。
-    const result = await view.goTo(cfi)
-    if (result) return
-  }
-  await goToFractionSafely(fallbackProgression)
-  reportNavigationDegraded('annotation')
+  await runJump(silent, async () => {
+    const resolved = resolveValidatedCfi(cfi)
+    if (resolved) {
+      // view.goTo 內部吞掉例外，失敗時回傳 undefined；成功時回傳已解析的目標物件。
+      const result = await view.goTo(cfi)
+      if (result) return
+    }
+    await goToFractionSafely(fallbackProgression)
+    reportNavigationDegraded('annotation')
+  })
 }
 
 /**
@@ -1564,6 +1622,9 @@ async function openBook() {
     // 已驗證的觸發時機：view.open(book) 本身不導覽到任何 section，
     // relocate 事件在 view.init() 內部完成首次導覽後才觸發，{ once: true }
     // 確保只處理第一次。
+    // epic-70 Issue 1：在 openAtInitialLocation() 之前註冊歷史異動監聽，
+    // 確保開書與後續所有跳轉皆能即時回報。
+    view.history.addEventListener('index-change', reportHistoryChanged)
     view.addEventListener('relocate', () => {
       const resolvedWritingMode =
         initialPrefs.writingMode ?? detectedBookWritingMode ?? 'horizontal'

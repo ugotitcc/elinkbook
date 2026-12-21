@@ -70,6 +70,53 @@ void main() {
       surface.refreshAnnotations(highlights: const [], notes: const [], tokens: _tokens);
       surface.foliate!.clearTtsHighlight();
       surface.foliate!.showTtsHighlight('epubcfi(/6/4)', vertical: false, einkMode: false);
+      surface.foliate!.goBackHistory();
+      surface.foliate!.resetHistory();
+    });
+
+    test('planFoliateJump：依 cfi/progression 分派並保留 silent', () {
+      expect(
+        planFoliateJump(const ReaderJumpTarget(cfi: 'epubcfi(/6/4!/4/2)')),
+        (
+          kind: FoliateJumpKind.locator,
+          cfi: 'epubcfi(/6/4!/4/2)',
+          progression: null,
+          silent: false,
+        ),
+      );
+      expect(
+        planFoliateJump(
+          const ReaderJumpTarget(
+            cfi: 'epubcfi(/6/4!/4/2)',
+            progression: 0.4,
+            silent: true,
+          ),
+        ),
+        (
+          kind: FoliateJumpKind.locator,
+          cfi: 'epubcfi(/6/4!/4/2)',
+          progression: 0.4,
+          silent: true,
+        ),
+      );
+      expect(
+        planFoliateJump(const ReaderJumpTarget(progression: 0.5, silent: true)),
+        (
+          kind: FoliateJumpKind.fraction,
+          cfi: null,
+          progression: 0.5,
+          silent: true,
+        ),
+      );
+      expect(
+        planFoliateJump(const ReaderJumpTarget(pdfPageIndex: 3, silent: true)),
+        (
+          kind: FoliateJumpKind.none,
+          cfi: null,
+          progression: null,
+          silent: true,
+        ),
+      );
     });
 
     test('查詢回傳預設值：目錄空清單、TTS 段落空清單、起始段 0', () async {

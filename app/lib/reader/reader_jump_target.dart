@@ -25,11 +25,16 @@ class ReaderJumpTarget {
   /// 與 [cfi] 並存時，是 CFI 在新版內容中失效時的降級進度（epic-67 Issue 5）。
   final double? progression;
 
+  /// 為 true 時，Foliate 跳轉完成後以靜音流程重設書內跳轉歷史，不留返回紀錄
+  /// （epic-70 Issue 1，供雲端位置保留後的跳轉使用）。
+  final bool silent;
+
   const ReaderJumpTarget({
     this.cfi,
     this.pdfPageIndex,
     this.pdfRect,
     this.progression,
+    this.silent = false,
   });
 
   /// 從 `SearchRepository.searchContent()` 回傳的

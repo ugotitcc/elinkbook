@@ -25,6 +25,7 @@ void main() {
       'onSelectionChanged': 'onSelectionChanged',
       'onNavigationDegraded': 'onNavigationDegraded',
       'onDesktopKey': 'onDesktopKey',
+      'onHistoryChanged': 'onHistoryChanged',
     };
     const actual = <String, String>{
       'onTableOfContentsReady': FoliateBridgeHandlers.onTableOfContentsReady,
@@ -42,12 +43,13 @@ void main() {
       'onSelectionChanged': FoliateBridgeHandlers.onSelectionChanged,
       'onNavigationDegraded': FoliateBridgeHandlers.onNavigationDegraded,
       'onDesktopKey': FoliateBridgeHandlers.onDesktopKey,
+      'onHistoryChanged': FoliateBridgeHandlers.onHistoryChanged,
     };
 
     expect(actual, expected);
   });
 
-  test('13 個常數對應到 13 個相異字串，無重複值（防止複製貼上時誤用同一個字串）', () {
+  test('14 個常數對應到 14 個相異字串，無重複值（防止複製貼上時誤用同一個字串）', () {
     const values = <String>{
       FoliateBridgeHandlers.onTableOfContentsReady,
       FoliateBridgeHandlers.onTtsSegmentsReady,
@@ -62,9 +64,10 @@ void main() {
       FoliateBridgeHandlers.onSelectionChanged,
       FoliateBridgeHandlers.onNavigationDegraded,
       FoliateBridgeHandlers.onDesktopKey,
+      FoliateBridgeHandlers.onHistoryChanged,
     };
 
-    expect(values, hasLength(13));
+    expect(values, hasLength(14));
   });
 
   // epic-66 Issue 8：Windows 外掛在 JS 呼叫「Dart 端沒登錄的處理器」時會直接
