@@ -5,8 +5,8 @@
 
 | Issue | 內容 | 依賴 | 狀態 | PR |
 |---|---|---|---|---|
-| 1 | Foliate 書內跳轉歷史橋接（`view.js` patch、`onHistoryChanged`／`goBackHistory`／`resetHistory`、seam、legacy 重建） | — | 完成（待 PR） | — |
-| 2 | ReaderScreen 浮動「返回」膠囊 UI、l10n 與測試 | Issue 1 | 已實作，WAVE 真機驗證通過（待全套測試與 PR） | — |
+| 1 | Foliate 書內跳轉歷史橋接（`view.js` patch、`onHistoryChanged`／`goBackHistory`／`resetHistory`、seam、legacy 重建） | — | 完成 | #459 |
+| 2 | ReaderScreen 浮動「返回」膠囊 UI、l10n 與測試 | Issue 1 | 完成（WAVE 真機驗證通過） | #459 |
 
 ## Issue 1：Foliate 書內跳轉歷史橋接
 
