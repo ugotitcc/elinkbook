@@ -190,8 +190,8 @@ void main() {
 
     expect(pillFinder, findsOneWidget);
     final pillRectCollapsed = tester.getRect(pillFinder);
-    final screenHeight =
-        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    // 以 MaterialApp 的版面高度當螢幕高度，不依賴 tester.view 的 DPR。
+    final screenHeight = tester.getSize(find.byType(MaterialApp)).height;
     expect(pillRectCollapsed.bottom, greaterThan(pillRectExpanded.bottom));
     expect(pillRectCollapsed.bottom, lessThanOrEqualTo(screenHeight));
   });
@@ -256,28 +256,75 @@ void main() {
     expect(find.text('返回'), findsOneWidget);
   });
 
-  testWidgets('12. 固定版面＋E-Ink 模式仍為純色不透明、2dp 高對比邊框且熱區 ≥ 56dp',
-      (tester) async {
-    await openReader(tester, isFixedLayout: true, isEinkMode: true);
-    foliateView(tester).onHistoryChanged!(true, 1);
-    await tester.pump();
-
-    final material = tester.widget<Material>(
-      find.byKey(const Key('reader_jump_back_pill')),
-    );
+  /// E-Ink 膠囊的共同斷言：黑底（onSurface）白字（surface）、不透明、
+  /// 無陰影、2dp 邊框色等於前景色（且不等於背景）、兩個熱區寬高 ≥ 56dp。
+  void expectEinkPill(WidgetTester tester) {
+    final pillFinder = find.byKey(const Key('reader_jump_back_pill'));
+    final colorScheme = Theme.of(tester.element(pillFinder)).colorScheme;
+    final material = tester.widget<Material>(pillFinder);
+    expect(material.color, colorScheme.onSurface);
     expect(material.color!.a, 1.0);
     expect(material.elevation, 0);
     final shape = material.shape as RoundedRectangleBorder;
     expect(shape.side.width, 2);
+    expect(shape.side.color, colorScheme.surface);
     expect(shape.side.color, isNot(material.color));
 
-    final backSize = tester.getSize(
-      find.byKey(const Key('reader_jump_back_button')),
+    for (final key in const [
+      'reader_jump_back_button',
+      'reader_jump_back_close',
+    ]) {
+      final size = tester.getSize(find.byKey(Key(key)));
+      expect(size.width, greaterThanOrEqualTo(56));
+      expect(size.height, greaterThanOrEqualTo(56));
+    }
+  }
+
+  testWidgets('12. 流式 EPUB＋E-Ink 模式：黑底白字、不透明、邊框色等於前景色、熱區 ≥ 56dp',
+      (tester) async {
+    await openReader(tester, isEinkMode: true);
+    foliateView(tester).onHistoryChanged!(true, 1);
+    await tester.pump();
+
+    expectEinkPill(tester);
+  });
+
+  testWidgets('13. 固定版面＋E-Ink 模式不得沿用半透明 black54，仍為黑底白字不透明', (tester) async {
+    await openReader(tester, isFixedLayout: true, isEinkMode: true);
+    foliateView(tester).onHistoryChanged!(true, 1);
+    await tester.pump();
+
+    expectEinkPill(tester);
+  });
+
+  testWidgets('14. 膠囊旁的空白區不攔截命中，底下的閱讀區照常收到觸控', (tester) async {
+    await openReader(tester);
+    foliateView(tester).onHistoryChanged!(true, 1);
+    await tester.pump();
+
+    final pillFinder = find.byKey(const Key('reader_jump_back_pill'));
+    final pillRect = tester.getRect(pillFinder);
+    // 膠囊同一列、左側的空白點（仍在 Column／Center 的範圍內）。
+    final blankPoint = Offset(pillRect.left / 2, pillRect.center.dy);
+    expect(blankPoint.dx, greaterThan(0));
+
+    final hit = tester.hitTestOnBinding(blankPoint);
+    final hitTargets = hit.path.map((e) => e.target).toSet();
+
+    // 膠囊的兩個祖先容器（Center、Column）不能出現在命中路徑上。
+    final centerRender = tester.renderObject(
+      find.ancestor(of: pillFinder, matching: find.byType(Center)).first,
     );
-    final closeSize = tester.getSize(
-      find.byKey(const Key('reader_jump_back_close')),
+    final columnRender = tester.renderObject(
+      find.ancestor(of: pillFinder, matching: find.byType(Column)).first,
     );
-    expect(backSize.height, greaterThanOrEqualTo(56));
-    expect(closeSize.height, greaterThanOrEqualTo(56));
+    expect(hitTargets.contains(centerRender), isFalse);
+    expect(hitTargets.contains(columnRender), isFalse);
+    // 對照組：點在膠囊本身必定命中膠囊。
+    final pillHit = tester.hitTestOnBinding(pillRect.center);
+    expect(
+      pillHit.path.map((e) => e.target).contains(tester.renderObject(pillFinder)),
+      isTrue,
+    );
   });
 }

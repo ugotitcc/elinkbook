@@ -2626,13 +2626,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                             _surface.foliate?.resetHistory();
                           },
                           // 固定版面在一般模式使用半透明 black54，但 E-Ink
-                          // 模式須強制使用不透明純色（白底黑字＋2dp 邊框），
-                          // 避免灰階抖動殘影與黑底黑框。
+                          // 模式須強制使用不透明純色（黑底白字，與其他
+                          // E-Ink 浮動元件一致）；邊框用前景色（白），
+                          // 不用 outline（純黑，會與黑底同色而看不見）。
                           backgroundColor: widget.isEinkMode
-                              ? Theme.of(context).colorScheme.surface
+                              ? Theme.of(context).colorScheme.onSurface
                               : _themedFabBackgroundColor,
                           foregroundColor: widget.isEinkMode
-                              ? Theme.of(context).colorScheme.onSurface
+                              ? Theme.of(context).colorScheme.surface
                               : _themedFabIconColor,
                           isEinkMode: widget.isEinkMode,
                         ),

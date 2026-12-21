@@ -107,8 +107,8 @@ void main() {
   });
 
   testWidgets('E-Ink 模式為純色不透明、無陰影、2dp 高對比邊框且無水波紋動畫', (tester) async {
-    const bg = Color(0xFFFFFFFF);
-    const fg = Color(0xFF000000);
+    const bg = Color(0xFF000000);
+    const fg = Color(0xFFFFFFFF);
     await tester.pumpWidget(
       buildPill(
         isEinkMode: true,
@@ -127,6 +127,8 @@ void main() {
     final shape = material.shape as RoundedRectangleBorder;
     expect(shape.side.width, 2);
     expect(shape.side.color, fg);
+    // 邊框色必須與背景不同，否則黑底黑框看不見。
+    expect(shape.side.color, isNot(material.color));
 
     final inkWells = tester.widgetList<InkWell>(
       find.descendant(
@@ -160,6 +162,11 @@ void main() {
 
     final shape = material.shape as RoundedRectangleBorder;
     expect(shape.side.width, 1);
+    // 一般模式邊框色取主題的 colorScheme.outline。
+    final context = tester.element(
+      find.byKey(const Key('reader_jump_back_pill')),
+    );
+    expect(shape.side.color, Theme.of(context).colorScheme.outline);
   });
 
   testWidgets('英文介面 backCount 為 3 時顯示 Back (3)', (tester) async {
