@@ -24,4 +24,5 @@
 - **2026-12-20**：依第二輪計畫審查 `reviews/review-plan-issue-1-2026-12-20-round2.md` 修訂。`silent` 加靜音旗標避免中間態 `(true, 1)`、`jumpTo` 分派抽成純函式 `planFoliateJump`、雲端位置測試改放 `reader_screen_open_check_test.dart`、更正 fixture CFI／`jumpToFraction`／建構點行號，計畫加 Task 0 建立分支。
 - **2026-12-21**：Issue 1 實作完成並通過程式碼審查（`reviews/review-code-issue-1-2026-12-20.md`，Critical 0／Important 0／Minor 3）。新增 `plans/plan-issue-2.md`，依 `reviews/review-plan-issue-2-2026-12-21.md` 修訂：固定版面＋E-Ink 背景強制不透明、E-Ink 邊框改用前景色、`isEinkMode` 以呼叫端傳入為單一來源。
 - **2026-12-21**：完成 Issue 2 實作（`ReaderJumpBackPill`、`app_*.arb` 四語系文案、`ReaderScreen` 接線與底部 `Column` 版面、widget tests、`CONTEXT.md` 詞條），待真機驗證與 PR。
+- **2026-12-21**：Issue 2 在 WAVE 真機驗證通過（舊 WebView 裝置未測）。
 - **2026-12-21**：依 `reviews/review-code-issue-2-2026-12-21.md` 修訂。E-Ink 配色定案為黑底白字（背景 `onSurface`、前景 `surface`，與計畫及其他 E-Ink 浮動元件一致），實作與 `CONTEXT.md` 詞條改回此配色；補流式 EPUB＋E-Ink 與固定版面＋E-Ink 測試（斷言等於主題色）、空白區不攔截命中測試、pill 邊框色斷言。

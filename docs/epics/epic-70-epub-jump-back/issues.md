@@ -6,7 +6,7 @@
 | Issue | 內容 | 依賴 | 狀態 | PR |
 |---|---|---|---|---|
 | 1 | Foliate 書內跳轉歷史橋接（`view.js` patch、`onHistoryChanged`／`goBackHistory`／`resetHistory`、seam、legacy 重建） | — | 完成（待 PR） | — |
-| 2 | ReaderScreen 浮動「返回」膠囊 UI、l10n 與測試 | Issue 1 | 已實作（待真機驗證與 PR） | — |
+| 2 | ReaderScreen 浮動「返回」膠囊 UI、l10n 與測試 | Issue 1 | 已實作，WAVE 真機驗證通過（待全套測試與 PR） | — |
 
 ## Issue 1：Foliate 書內跳轉歷史橋接
 
@@ -64,7 +64,9 @@ Status: 完成（待 PR）
 
 ## Issue 2：ReaderScreen 浮動「返回」膠囊 UI、l10n 與測試
 
-Status: 已實作（待真機驗證與 PR）
+Status: 已實作，WAVE 真機驗證通過（待全套測試與 PR）
+
+真機驗證結果（2026-12-21，WAVE，debug APK 以 `adb install -r` 安裝）：計畫 Task 3 步驟 3 的 1～10 項全部通過（橫直排返回與層數、HUD 開合不重疊、`×` 重算、開書／旋轉／改字級不出現、雲端位置保留不出現、E-Ink 黑底白字、系統返回鍵）。第 11 項（Chrome 83 以下舊 WebView）未測：WAVE 為新版 WebView，iReader Ocean 4 Plus 未在本輪測試。
 
 **目標**：在 `ReaderScreen` 底部居中顯示浮動「返回」膠囊，讓使用者在任何 Foliate 格式跳轉後都能一鍵（或逐層）返回原閱讀位置。
 
